@@ -2322,3 +2322,18 @@ type checking, 104 unit tests and the production build passed. The HTTP
 and focused Chromium suites passed 33 checks and skipped the empty
 catalog check on the populated instance. The task comment and project
 management SQL suites passed with rolled-back fixtures.
+
+## Transitive npm audit repair — 2026-12-03
+
+The audit on `main` and the refreshed PostCSS and Node type PRs reported
+the same advisories in `cross-spawn` and the parser-scoped `minimatch`.
+With Node.js 24.22.1 and npm 11.19.1, the lockfile resolves `cross-spawn`
+7.1.2 within ESLint's existing range and the parser override selects
+`minimatch` 11.0.8. The rest of the locked dependency tree is unchanged.
+
+`npm ci --ignore-scripts --no-audit --no-fund` succeeded with ESLint plugin
+peer dependency warnings. `npm run lint`, `npm run typecheck`, `npm test`
+(104 tests), and `npm run build` passed. `npm audit --package-lock-only
+--ignore-scripts --include=dev --audit-level=low` reported zero
+vulnerabilities. The local Docker engine was unavailable for database and
+HTTP integration checks. The hosted PR gates cover those checks.
