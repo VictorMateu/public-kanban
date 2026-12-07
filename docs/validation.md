@@ -1447,6 +1447,20 @@ read-only scan against GitHub found five eligible updates (PRs #22–#25 and
 signed commits, their current base and both successful PR workflows. It did
 not exercise the GitHub App merge or the resulting production release.
 
+### Minimatch audit repair — 2026-12-07
+
+GitHub Security runs on `main` and six Dependabot PRs failed the low-threshold
+audit for `GHSA-3924-r96c-gp9w`. Dependabot PR #41 updated the root-level
+transitive `minimatch` to `11.0.10` while the scoped parser override retained
+`11.0.8`. Updating both copies cleared the advisory locally.
+
+With Node.js 24.22.1 and npm 11.19.1, the script-disabled `npm ci` passed with
+existing ESLint peer warnings. `npm ls minimatch --all` confirmed the two
+patched resolution paths. `npm audit --package-lock-only --ignore-scripts
+--include=dev --audit-level=low` reported zero vulnerabilities. `npm run lint`,
+`npm run typecheck`, `npm test` (104 tests) and `npm run build` passed. Database
+and HTTP validation run in the hosted CI gate.
+
 The owner approved GitHub Actions validation, low-severity vulnerability blocking, CodeQL, Gitleaks, Dependency Review, weekly Dependabot proposals and documentation, with deployment explicitly deferred. The SQL suite's two fixture users and temporary administrator authorization were approved only on a fresh disposable CI database. [ADR 0004](adr/0004-strict-ci-and-security.md) records this accepted policy; the [development guide](development.md#continuous-integration-and-security) describes operation and the still-pending GitHub activation.
 
 ### Implemented scope
