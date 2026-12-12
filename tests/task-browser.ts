@@ -7,7 +7,7 @@ import sharp from "sharp";
 import { z } from "zod";
 import type { Database } from "../lib/supabase/database.types.ts";
 import { launchBrowser, waitFor } from "./support/image-browser.ts";
-import { environment, localAdministratorToken, origin, population, removeLocalProjectFixture, supabaseUrl } from "./support/local-project.ts";
+import { environment, localAdministratorToken, origin, population, removeLocalProjectFixture, seedArchivePageFixtures, supabaseUrl } from "./support/local-project.ts";
 
 test("owner manages tasks with the dialog, keyboard, pointer and touch", { timeout: 120_000 }, async () => {
   const before = population();
@@ -496,6 +496,48 @@ test("owner manages tasks with the dialog, keyboard, pointer and touch", { timeo
     await press("Escape", 27);
     await waitFor(async () => !await exists(dialog), "close the archive detail");
     assert.equal(await exists(archiveTrigger + ":focus"), true);
+    seedArchivePageFixtures(projectId);
+    const archiveUrl = origin.origin + "/task-archive/" + projectId;
+    const ownerHeaders = { Cookie: cookies.map(({ name, value }) => name + "=" + value).join("; ") };
+    assert.equal((await fetch(archiveUrl + "?afterId=" + beta, { headers: ownerHeaders })).status, 400);
+    const ownerBoard = await fetch(origin.origin + pathname, { headers: ownerHeaders });
+    assert.equal(ownerBoard.status, 200);
+    assert.doesNotMatch(await ownerBoard.text(), /Archive fixture|Task Alpha|Task Beta/);
+    const expected = await admin.from("tasks").select("title").eq("project_id", projectId)
+      .not("archived_at", "is", null).order("archived_at", { ascending: false }).order("id");
+    assert.equal(expected.data?.length, 41);
+    const archiveTitles = () => evaluate("[...document.querySelectorAll('dialog:modal summary')].map(item => item.firstElementChild.textContent)");
+    const archiveCount = (count: number) => waitFor(async () =>
+      await evaluate("document.querySelectorAll('dialog:modal summary').length") === count, "archive length " + count);
+    await click(archiveTrigger);
+    await archiveCount(20);
+    await send("Network.setBlockedURLs", { urls: [archiveUrl + "*"] });
+    await evaluate("document.querySelector('dialog:modal .project-dialog-body').scrollTop = 100000");
+    await waitFor(async () => await evaluate("document.querySelector('dialog:modal').textContent.includes('Try again')") === true, "archive retry");
+    await archiveCount(20);
+    await send("Network.setBlockedURLs", { urls: [] });
+    const moreButton = "dialog:modal .project-dialog-body button[aria-disabled]";
+    await evaluate("function(selector) { document.querySelector(selector).focus(); }", [moreButton]);
+    await press("Enter", 13);
+    await archiveCount(40);
+    await waitFor(async () => await evaluate("document.activeElement === document.querySelectorAll('dialog:modal summary')[20]") === true, "focus first new task");
+    await evaluate("document.querySelector('dialog:modal .project-dialog-body').scrollTop = 100000");
+    await archiveCount(41);
+    assert.deepEqual(await archiveTitles(), expected.data?.map(({ title }) => title));
+    assert.equal(await exists(moreButton), false);
+    await press("Escape", 27);
+    await waitFor(() => exists(archiveTrigger + ":focus"), "restore focus after pagination");
+    await setViewport(1440, 900, false);
+    await evaluate("window.IntersectionObserver = undefined");
+    await click(archiveTrigger);
+    await archiveCount(20);
+    await evaluate("function(selector) { document.querySelector(selector).focus(); }", [moreButton]);
+    assert.equal(await evaluate("document.activeElement.textContent"), "Load more");
+    await press("Enter", 13);
+    await archiveCount(40);
+    await waitFor(async () => await evaluate("document.activeElement === document.querySelectorAll('dialog:modal summary')[20]") === true, "keyboard pagination without automatic detection");
+    await press("Escape", 27);
+    await waitFor(() => exists(archiveTrigger + ":focus"), "close manual archive");
     for (const headers of [new Headers(), new Headers({ RSC: "1" })]) {
       const response = await fetch(origin.origin + pathname, { headers });
       assert.equal(response.status, 200);

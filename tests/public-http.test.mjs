@@ -115,6 +115,15 @@ test("public project pages use real local data and preserve existing users", asy
       WHERE id IN ('${tasks[1]}', '${tasks[3]}', '${tasks[4]}', '${tasks[7]}', '${tasks[8]}');
       COMMIT;`);
 
+    await context.test("denies anonymous archive reads for published and private projects", async () => {
+      for (const id of [projects[0], projects[1]]) {
+        const response = await fetch(new URL("/task-archive/" + id, origin));
+        assert.equal(response.status, 404);
+        assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+        assert.equal(await response.text(), "");
+      }
+    });
+
     await context.test("counts public board projects and visible tasks without serializing fixture content", async () => {
       const result = await page("/");
       const addedCounts = [4, 2, 1, 1, 5, 4, 1];

@@ -20,7 +20,7 @@ const TaskForm = dynamic(() => import("./task-form").then((module) => module.Tas
   loading: EditorLoading,
 });
 
-export function ManagedBoard({ projectId, columns, tasks, archived }: { projectId: string; columns: KanbanColumn[]; tasks: Task[]; archived: Task[] | null }) {
+export function ManagedBoard({ projectId, columns, tasks }: { projectId: string; columns: KanbanColumn[]; tasks: Task[] }) {
   const t = useTranslations("TaskManagement");
   const boardText = useTranslations("Board");
   const board = useRef<HTMLDivElement>(null);
@@ -100,7 +100,7 @@ export function ManagedBoard({ projectId, columns, tasks, archived }: { projectI
   const formId = "task-editor-form";
   return <div ref={board} className="flex min-h-0 flex-1 flex-col">
     {!editor && error && <p role="alert" className="mb-3 shrink-0 text-sm">{t(error)}</p>}
-    <div className="mb-2 flex shrink-0 justify-end"><ArchivedTasks tasks={archived} columns={columns} /></div>
+    <div className="mb-2 flex shrink-0 justify-end"><ArchivedTasks projectId={projectId} columns={columns} /></div>
     <p id={reorderHintId} className="sr-only">{t("reorderHint")}</p>
     <BoardColumns columns={columns} tasks={tasks} dropTarget={drag.preview?.target} draggedTaskId={drag.preview?.task.id} renderAddTask={(column) => (
       <button type="button" data-new-task="" aria-haspopup="dialog" aria-label={t("addTaskInColumn", { column: boardText(column.stage) })}

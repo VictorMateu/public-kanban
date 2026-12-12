@@ -33,6 +33,16 @@ export function localAdministratorToken() {
   return header + "." + payload + "." + createHmac("sha256", secret).update(header + "." + payload).digest("base64url");
 }
 
+// One timestamp across page boundaries exercises the archive's UUID tie-breaker.
+export function seedArchivePageFixtures(projectId: string) {
+  const id = z.uuid().parse(projectId);
+  sql(`INSERT INTO public.tasks (project_id, column_id, title, archived_at)
+    SELECT p.id, c.id, 'Archive fixture ' || n, TIMESTAMPTZ '2020-01-01 00:00:00.123456+00'
+    FROM public.projects p JOIN public.columns c ON c.project_id = p.id
+    CROSS JOIN generate_series(1, 39) AS n
+    WHERE p.id = '${id}'::UUID AND p.slug = 'task-browser-${id}' AND c.stage = 'todo';`);
+}
+
 // Only exact, validated fixtures from a test run may bypass application DELETE denial.
 export function removeLocalProjectFixture(id: string, slugs: string[]) {
   const fixtureId = z.uuid().parse(id);
