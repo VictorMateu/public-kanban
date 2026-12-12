@@ -2,43 +2,18 @@
 
 A public Kanban for exploring my projects, their progress and supporting information. Visitors can browse published content; only the owner can manage it. Project Garden will also be featured as a project on my personal website.
 
-## Status
+## Features
 
-- **Phase 1 complete:** Next.js App Router, strict TypeScript, Tailwind CSS and ESLint.
-- **Phase 2 validated locally:** Supabase schema, password authentication, single-administrator authorization and RLS.
-- **Phase 3 visual prototype; acceptance pending:** a cozy full-viewport layout provides Overview/Projects navigation, a public project listing, a sidebar language selector, a collapsible mobile menu without decorative media and a desktop account disclosure and mobile-menu sign-out for the verified administrator session. Overview shows public project and task counts in a viewport-aware layout, with a public activity chart; login and 404 pages share the visual direction.
-- The interface supports English (default), Spanish and Catalan through `next-intl`, with a cookie preference and unchanged URLs.
-- Project management in the shared views supports creation, reading, editing, publication, lifecycle status and cancellation with a required reason. Published hidden projects remain listed while visitor detail/board/image access is blocked. Description and objectives support rich text and private, normalized images; the owner verified the image flow. Projects cannot be deleted. The owner accepted this project-management increment locally; file cleanup policy remains pending. See [current scope](docs/product.md). No remote services are connected or deployments made.
-- The shared board supports owner-only task creation, editing, hiding, archiving and ordering, with four predefined columns per project. Tasks can move by status selector or drag and drop. Tasks support rich-text descriptions, images and up to five labels that inherit task visibility. The owner can consult archived tasks from the board. The owner accepted the existing board layout and task controls. The [project 404](docs/validation.md#project-404-initial-html-fix) renders its localized message without JavaScript.
-- Task details include rich-text comments with images and individual visibility. The administrator can create, edit and delete comments. Visitors can read public comments on public tasks.
-- Strict GitHub Actions CI and security workflows are configured on `main`, with required gates and the approved temporary parser-scoped minimatch override. Local validation of the integrated project branch passes; hosted validation of this branch remains pending. See the [recorded evidence](docs/validation.md).
+- Overview shows public project and task counts and activity in UTC.
+- Visitors browse a project catalog and four-stage Kanban boards. Published hidden projects have a summary but no public detail page.
+- The owner manages projects, tasks, tags, comments and images in the same views. Tasks support drag and drop, keyboard reordering and archiving.
+- English, Spanish and Catalan share the same URLs. Language selection does not translate project content.
+
+The owner accepted the local project-management increment and board presentation. Some visual treatments, image cleanup policy and production HTTPS verification remain open. See [product status](docs/product.md#implementation-and-acceptance-status).
 
 ## Architecture
 
-Project Garden is a single Next.js application using App Router. Server Components render pages and load data; Client Components handle interactions such as dialogs, forms, the Tiptap editor and navigation. Tailwind and colocated CSS modules provide the interface styling. Supabase supplies PostgreSQL, Auth and private image Storage through its official clients.
-
-- **Reads:** routes and async components call domain queries in `lib/`. Public reads use a session-independent anonymous client. Owner queries authorize the current user before loading private data. The public project listing uses a limited SQL summary RPC so published hidden projects can remain listed with a plain-text excerpt and without a usable link. Overview uses exact anonymous counts for projects with a public board and their visible tasks. The activity chart groups available creation and completion dates in UTC.
-- **Writes:** shared creation/editing forms submit to Server Actions in `app/projects/actions.ts`. `lib/projects/input.ts` extracts form fields; Zod schemas in `lib/projects/schemas.ts` validate them and infer their types. Actions authorize the owner, validate referenced assets, persist through Supabase and refresh or redirect the view. Updates compare `updated_at` to reject stale edits. TypeScript is strict; `any` is prohibited.
-- **Images:** Tiptap documents are validated JSONB containing asset IDs. Creation stages files locally, saves a private draft, uploads images and applies the selected publication only after uploads succeed. `POST /project-images` validates and normalizes raster images with Sharp, then stores them in a private bucket with metadata in `project_assets`. `GET /project-images/[id]` checks visibility or owner-preview authorization before delivering bytes.
-- **Access control:** Supabase Auth uses cookie sessions. The authorized UUID lives in `private.administrator`; `is_admin()` is shared by server authorization and database policies. `proxy.ts` refreshes sessions for admin, project and image routes; pages/actions authorize separately, and PostgreSQL grants and RLS enforce access. Drafts and hidden project details are unavailable to visitors. Project deletion is denied; cancellation requires a reason.
-- **Localization:** `next-intl` reads a validated language cookie, uses English by default and supports Spanish and Catalan. URLs have no locale prefix; owner-authored project/task content is separate from interface catalogs.
-
-`/` is Overview, `/projects` contains the listing and creation dialog, and `/projects/[slug]` contains the board and project-information/editing dialogs. `/admin/login` handles sign-in; authorized visits to `/admin` return to Overview. Project management stays in the shared project views.
-
-## Repository structure
-
-| Path | Responsibility |
-| --- | --- |
-| [app/](app/) | App Router pages, layouts, error boundaries, Server Actions and image Route Handlers |
-| [components/](components/) | UI grouped into `auth`, `layout`, `overview`, `projects`, `tasks`, `shared` and `illustrations` |
-| [lib/](lib/) | Domain queries and logic, Zod schemas/input parsing, rich text, image processing, authorization and Supabase clients/types |
-| [i18n/](i18n/) and [messages/](messages/) | Locale configuration, preference action and `en`/`es`/`ca` catalogs |
-| [supabase/](supabase/) | Local configuration, versioned SQL migrations and database policy tests |
-| [tests/](tests/) | Unit, SQL, HTTP and isolated-browser checks, with local fixture helpers |
-| [public/](public/) | Static branding, fonts and illustrations |
-| [proxy.ts](proxy.ts) | Request-time session refresh and private/no-store response headers on matched routes |
-| [.github/](.github/) and [scripts/ci/](scripts/ci/) | Quality/security workflows, dependency updates and the CodeQL result gate |
-| [docs/](docs/) | Product scope, development operations, validation evidence, ideas and architecture decision records |
+Next.js App Router renders pages on the server. Client Components handle interactions such as the Tiptap editor. Server Actions validate input with Zod and verify the owner. Supabase provides PostgreSQL, Auth and private Storage, with database permissions and row-level security. Public queries use an anonymous client even during an owner session.
 
 ## Stack and local development
 
@@ -75,8 +50,7 @@ Open [localhost:3000](http://localhost:3000). The Overview presentation works wi
 - [ADR 0002: Single administrator and RLS](docs/adr/0002-single-administrator-and-rls.md)
 - [ADR 0003: Interface internationalization](docs/adr/0003-interface-internationalization.md)
 - [ADR 0004: Strict CI and security gates](docs/adr/0004-strict-ci-and-security.md)
-
-The owner accepted the first responsive Overview presentation, the local project-management increment and the current Kanban presentation. The file cleanup policy remains pending; authentication still needs verification in the eventual HTTPS deployment. Each implementation scope and phase transition requires the owner's confirmation.
+- [ADR 0005: Task tags](docs/adr/0005-task-tags.md)
 
 ## License
 

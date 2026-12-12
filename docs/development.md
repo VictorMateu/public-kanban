@@ -6,25 +6,9 @@
 - Docker running for local Supabase. Run the CLI through `npx supabase@2.122.0`; no global installation is required.
 - Environment recorded during validation on 2026-11-01: Windows, Node.js 24.22.1, npm 11.19.1, Docker Desktop 4.97.0, Docker Engine 29.9.2, WSL 2.7.14 and PostgreSQL 17.
 
-| Tool | Pinned version |
-| --- | --- |
-| Next.js / eslint-config-next | 16.4.3 |
-| React / React DOM | 19.3.1 |
-| TypeScript | 5.9.3 |
-| Tailwind CSS / @tailwindcss/postcss | 4.3.3 |
-| PostCSS | 8.5.31 |
-| ESLint | 9.39.5 |
-| Prettier (development only) | 3.10.1 |
-| parse5 (test-only development dependency) | 8.1.1 |
-| @supabase/supabase-js | 2.118.0 |
-| @supabase/ssr | 0.12.7 |
-| server-only | 0.0.1 |
-| next-intl | 4.14.9 |
-| Zod | 4.6.7 |
+Use `package.json` for direct versions and overrides and `package-lock.json` for the resolved tree. Install with `npm ci`. Only use `npm install` for confirmed dependency changes.
 
-Type packages and transitive dependencies are also pinned in `package.json` and `package-lock.json`. Install with `npm ci`; use `npm install` only for intentional, confirmed dependency changes.
-
-Recorded compatibility limitation: npm marks ESLint 9.39.5 as unsupported. It was retained because the installed React, import and accessibility plugins declare compatibility through ESLint 9. Review those packages together before moving to ESLint 10. The installed TypeScript parser supports versions below 6.1; TypeScript remains on 5.9.
+ESLint 10.15.0 runs the configured checks, but the import, React and JSX accessibility plugins installed through eslint-config-next 16.4.6 declare peer support through ESLint 9. Consequently `npm ls eslint --all` reports invalid peers. Review these packages together before changing versions.
 
 ## Application commands
 
@@ -169,7 +153,7 @@ Versioned YAML alone does not enforce branch protection. The owner authorized pu
 5. Where available, additionally require CodeQL merge protection at all available security/alert thresholds. The repository SARIF gate remains mandatory regardless of that feature.
 6. Review changes to workflows, scripts, dependencies and security configuration. This single-owner project does not introduce a mandatory second reviewer unable to approve the owner's own PR. Verify fork/Dependabot PR behavior without adding production credentials.
 
-Feature availability depends on repository visibility/account entitlements. The repository was publicly readable during setup; verify actual owner-account settings. New advisories can fail a scheduled run after a previously green commit; this does not retroactively invalidate a merge or stop a running application. Monitor Actions/Security notifications and re-run checks before merging. Vercel automation and its deployment policy are deferred to a separately confirmed task.
+Feature availability depends on repository visibility/account entitlements. The repository was publicly readable during setup; verify actual owner-account settings. New advisories can fail a scheduled run after a previously green commit; this does not retroactively invalidate a merge or stop a running application. Monitor Actions/Security notifications and re-run checks before merging. Production deployment uses a [separate release workflow](#production-release-through-github-actions).
 
 ### Activated repository settings — 2026-11-15
 
@@ -204,19 +188,9 @@ For example, an accent action can use `bg-accent text-accent-foreground focus-vi
 
 Use semantic roles in new or reviewed UI instead of hex literals, arbitrary color values or named Tailwind hues. The stock Tailwind palette is retained while existing project and task components await review; their slate, indigo and priority colors are not yet migrated. The body and shared shell consume the new palette. Shell gradients and shadows derive from the same centralized palette variables; no separate color values are defined in the components.
 
-Use espresso text on the supplied light backgrounds. In particular, do not use white text on honey: its calculated contrast is approximately 1.85:1, while espresso on honey is approximately 6.00:1. These color-pair calculations are not a complete accessibility audit. Do not communicate task state or priority through color alone, or infer workflow states from the reference tint names.
-
-The current palette defines the supplied light appearance only. The base shell's geometry and shadows are provisional; dark mode, card and control treatments and illustrations require their own confirmed scope. Typography is selected below. See the [visual direction](product.md#shared-visual-direction) for the selected palette and boundaries.
-
 ### Base workspace shell
 
-`components/layout/app-shell.tsx` is a Server Component mounted by `app/layout.tsx`. It supplies the brand/home link, sidebar and keyboard skip link. It uses the existing `getAdministrator` server check to render desktop account controls and mobile session status/logout only for the authorized owner; Auth failures omit those controls without blocking public browsing. At widths below 64rem, `WorkspaceSidebar` receives a static `SessionIndicator` in its top-bar status slot and the shared `SignOutForm` in its navigation panel, below the language selector. The indicator has a translated image label and no click, hover action or keyboard stop. The external account row is hidden completely on mobile. At 64rem and above, the mobile indicator/logout are hidden and the existing upper-right account disclosure remains available. The small-width brand sizing leaves room for the indicator and menu button without overlap. No account data is sent to a client component. `components/auth/account-menu.tsx` opens on hover for a mouse with hover support and on click, touch or keyboard activation. A click pins a hover-open panel. Escape closes it and restores trigger focus; outside pointer actions and focus leaving the control dismiss it. The panel overlays content, uses the shared cozy palette and disables animation/transitions for reduced motion. `components/auth/sign-out-form.tsx` reuses the existing server action, disables repeated submission while pending, announces failures and restores retry-button focus. A blur caused by disabling that submit button does not hide feedback. Sign-in and sign-out revalidate the root layout and redirect to `/`, refreshing the account disclosure. The existing `/admin` proxy matcher and public-route session-renewal coverage are unchanged. Its small `SidebarNavigation` Client Component uses `usePathname` only to mark the selected Overview/Projects destination; it does not read a session or query data. `.workspace-stage` in `app/globals.css` is a full-width grid with a minimum height of `100svh` and the palette-derived ambient background; no centered shell, width cap or cream content panel is rendered. The sidebar is provisionally 19rem wide from 64rem viewports upwards. Below that breakpoint, the grid becomes one column with a compact top bar and an absolutely positioned mobile disclosure that overlays the content without changing the header or content height. `WorkspaceSidebar` is a small Client Component that toggles the shared navigation/language panel, exposes `aria-expanded` and `aria-controls`, closes on link activation, outside pointer presses or focus leaving the sidebar, and returns focus to the toggle on Escape. A closed mobile panel is removed from layout and keyboard navigation with CSS; desktop always displays the panel. Opening the disclosure requires JavaScript. On desktop, its small top, bottom and left margins use `--workspace-inset` (0.5rem–1rem); the drawer height subtracts twice that inset from the viewport. The desktop sidebar is sticky with its own rounded border and shadow; the mobile top bar stays in normal document flow. Content is transparent and uses `minmax(0, 1fr)` and `min-width: 0` so retained boards can manage their own horizontal scrolling.
-
-`app/page.tsx` renders the localized Overview introduction, a personal-website link and project/task metrics through `components/overview/overview-metrics.tsx`. Its main landmark retains skip-link focus. `lib/overview/queries.ts` runs five parallel exact counts without returning rows, using the uncached anonymous client and existing RLS. The displayed totals are the sums of their status counts. These are independent reads, not a transactional snapshot. Real zeroes render as numbers; missing configuration or failed counts display explicit unavailable em dashes and translated accessible text. `getOverviewActivity` uses the same session-independent client and RLS. It reads only date columns in stable pages of 500 rows, covering at most the six calendar months ending in the current UTC month. The server sends only grouped counts to `OverviewActivity`, which selects a series and period without refetching. These reads are not a transactional snapshot. The chart distinguishes zero, missing completion dates and unavailable data. `overview.module.css` uses the main content as an inline-size container: metrics start in two columns, then expand to four and a chart/task split at 34rem of available content width. At that width, the personal link sits beside the introduction and task metrics form a vertical list. Below it, the link and sections stack, with task metrics in two columns before activity. The DOM also groups project/task metrics before activity; CSS grid areas put the activity card on the left in wider layouts. The mobile eyebrow is omitted because the shared top bar already identifies the app. Mobile gutters are 1rem and section gaps 1.25rem. Metric labels and values share a row from 20rem to below 34rem of content width, with a stacked fallback for narrower cells. Activity controls use full-width rows, then two equal groups from 22rem; their button flex basis, padding and nonwrapping labels preserve localized text and a minimum 44px height. The layout therefore accounts for the desktop sidebar as well as the viewport. The summary width is bounded at 88rem. From the 64rem desktop breakpoint, when the viewport is at least 50rem tall, its top padding is `clamp(1.5rem, 4svh, 3rem)`, adding breathing room above the introduction while leaving mobile and short-window spacing unchanged. Above a 100rem-wide and 56.25rem-tall viewport, `app/globals.css` scales the root font using the smaller of the available width/height factors, bounded between 100% and 200% of the browser font preference. This scales the existing rem-based sidebar, fonts, controls and cards together; shorter or narrower windows retain the base size. CSS media-query breakpoints continue to use the initial font size; the content container queries follow the scaled component size. Main spacing, panel padding, heading/value sizes and the plot minimum use bounded viewport-height values; the chart and task panel share the remaining available space through flex/grid, with the wide panel row capped at 28rem at the current root scale. The mobile panel stack does not flex-grow, and its plot minimum is 7.5rem. The page retains normal document flow and has no viewport clipping or page-level scroll lock. Short/narrow windows, enlarged text and future growing content may scroll. The shared navigation switches to its existing top-bar disclosure below 64rem so the 19rem drawer does not consume tablet content width; account variants and the illustration mount query use that same breakpoint. This is a provisional responsive treatment for owner review, not a promise that arbitrary data pages will fit one screen. No chart library or new dependency is used. The owner-selected `/projects` route mounts `ProjectList` using the existing session-free published-data queries and dynamic rendering. Its cards and loading/empty states now use the shared palette. `/admin/login` retains its sign-in behavior and now shares the palette-based supporting-page treatment and sidebar language selector. The old shared header and footer are not rendered by the shell.
-
-The enlarged desktop sidebar uses a 40px logo, 30px heading-font brand title, 20px navigation labels, 24px icons and increased link padding/spacing. The brand links home, and the sidebar has two translated entries with `aria-current="page"` and visible keyboard-focus treatment. The Projects entry remains active on its detail routes. Mobile uses a 24px brand title and full navigation labels inside the expanded panel. The icon-only circular toggle retains translated accessible open/close labels and morphs its rounded strokes into a close icon. The floating panel uses the existing palette, rounded corners and soft shadow; a 280ms entrance combines opacity with a small translation, scale and rotation. Reduced-motion preferences suppress its animation and icon transitions. Short viewports scroll the panel internally. The panel is non-modal and does not trap focus. No extra menu item, task control or example-image feature is implemented. The shell is a working visual prototype awaiting owner review, not final design acceptance.
-
-`public/brand/logo.svg` is copied unchanged from `victor-portfolio/public/brand/logo.svg`, the sibling personal website's green logo. Keep the original SVG artwork and brand color; it is an existing brand asset rather than a component-specific UI color. `AppShell` renders it at 40px alongside the application name with an empty `alt` because that adjacent text already identifies the brand, including its visible mobile text. The combined brand links to Overview.
+The server-rendered AppShell supplies the skip link, navigation and verified owner controls. Below 64rem the mobile menu contains sign-out and language controls; the session indicator is not interactive. Preserve Escape, outside dismissal, focus return and reduced-motion behavior. See [product requirements](product.md#owner-account-disclosure-and-sign-in-landing).
 
 ### Sidebar illustration
 
@@ -305,13 +279,11 @@ Cookie-based language selection means a URL alone does not select a language. La
 
 See [ADR 0003](adr/0003-interface-internationalization.md) for the decision and alternatives.
 
-## Existing public implementation — acceptance pending
+## Routes and data access
 
-The following describes the preserved phase 3 navigation and visual design, which remain pending acceptance. Its interface text now uses the internationalization configuration above. Review [Product requirements](product.md) before changing the product experience.
+Overview (/) and the Projects catalog (/projects) share the root layout. The board uses /projects/[slug]. Public reads are anonymous; React.cache shares the public project lookup between the page and metadata within a request, never between sessions.
 
-`/` is the responsive Overview destination, with public project and task counts and a public activity chart. `/projects` renders the ordered published-project listing through `ProjectList`. `/projects/[slug]` shows a project's description, columns and tasks, including priority and a due date when present. Columns and tasks follow `position, id` ordering, and the board supports horizontal scrolling using the keyboard and touch input.
-
-The routes use dynamically rendered Server Components. Queries use the anonymous client and do not persist responses in a shared cache. `React.cache` shares the project query between metadata and the page only within a request. Private and nonexistent projects return the same generic 404, including metadata.
+Server Components use `getRenderAdminClient` to share a verified Supabase client within one React render. Managed reads require that same client via `requireRenderAdminClient`. The client is returned only after Auth verifies the user and `is_admin` succeeds. Never persist this result across requests. The proxy, Server Actions and Route Handlers verify access independently. Database permissions and RLS still apply to every query.
 
 Project 404s use the root not-found renderer to work around an empty initial HTML response from the segment-level boundary. For project-detail GET and HEAD requests, Proxy checks the slug and queries only the project ID: first anonymously, then through the existing administrator check if an authenticated session could see a private project. A confirmed miss is marked for a relative internal rewrite to an unmatched path, so Next.js returns HTTP 404 with the shared layout and localized project message at the original URL. The marker selects presentation only; Proxy strips an incoming marker on project requests. Page, action and database authorization remain in place. If visibility cannot be determined, the request proceeds to the existing page rather than reporting a false 404; without Supabase configuration, valid slugs retain the unavailable view. This adds an ID lookup on ordinary project navigations but avoids changing dependencies, status codes or access rules. Reassess the workaround when upgrading Next.js and keep the initial-HTML regression tests.
 
@@ -534,162 +506,32 @@ generated database type is broader than the application's result set.
 
 The UI components are custom React components styled with Tailwind and the shared CSS color/font roles. The project does not install or generate shadcn/ui, Radix primitives or a separate component system. Its future adoption remains an owner decision; it is not needed to style the current pages.
 
-Components are grouped into five folders:
+### Authentication and query limits
 
-- `components/layout/`: the shared application shell and sidebar navigation.
-- `components/illustrations/`: the sidebar illustration, reusable video player and their colocated CSS modules.
-- `components/projects/`: project listing, cards and board presentation.
-- `components/tasks/`: task presentation.
-- `components/shared/`: reusable empty/message states and the preserved language-switcher form.
-
-Import components directly from their files. Keep CSS modules beside their components; no barrel exports or additional wrapper components are needed for this grouping. Route-local forms remain beside their routes in `app/`, and animation sequencing remains in `lib/animation/`. This organization changes file locations only, preserving Server/Client Component boundaries and runtime behavior.
-
-| Component | Responsibility and rendering |
-| --- | --- |
-| `AppShell` | Server Component supplying the brand/home link, drawer, background and skip link |
-| `SidebarNavigation` | Small Client Component using the current pathname for active Overview/Projects links; no session or data access |
-| `PageMessage` | Typed presentation shared by both 404s and the error boundary; no data access or hooks; preserves alert announcements when requested |
-| `ProjectList`, `ProjectBoard` | Async Server Components coordinating the public queries and presentation; listing is mounted at `/projects` |
-| `ProjectCard`, `TaskCard`, `EmptyState` | Custom presentation for the retained project work; no browser database session |
-| `LoginForm`, `SignOutForm` | Client Components for `useActionState`, pending states and translated feedback; Server Actions perform authentication |
-| `LanguageSwitcher` | Native Server Action form below the sidebar illustration, visible on the compact rail |
-| `app/error.tsx` | Client error recovery using `PageMessage`; retry behavior is preserved |
-
-Login and supporting pages use the existing cream/honey/espresso roles, the central `shadow-panel` token and shared fonts. Inputs retain labels, autocomplete and focus outlines; fields/actions retain minimum touch height. `PageMessage` avoids repeating the page/heading/action structure across three states. These are provisional styles awaiting visual review, not a new library layer.
-
-### Architecture and security review — 2026-11-08
-
-The current Next.js/Supabase baseline remains appropriate. No additional backend, ORM, generic repository layer or dependency is justified by this review. The English-language convention was applied to existing internal comments and query/configuration error strings without changing control flow.
-
-The owner approved the transport-hardening proposals on 2026-11-08:
-
-- **Auth cookie transport:** `lib/supabase/cookie-options.ts` supplies the same `cookieOptions` to the server, proxy and browser clients. `Secure` is enabled when `NODE_ENV` is `production`, including production builds served locally. Use `npm run dev` for local HTTP authentication; use HTTPS for production authentication. Supabase SSR's existing `SameSite=Lax`, root path and browser-readable cookie defaults are preserved. Cookies remain browser-readable because the existing SSR design uses a browser client.
+- **Auth cookie transport:** `lib/supabase/cookie-options.ts` supplies the same `cookieOptions` to the server, proxy and browser clients. `Secure` is enabled when `NODE_ENV` is `production`, including production builds served locally. Use `npm run dev` for local HTTP authentication; use HTTPS for production authentication. Supabase SSR's existing `SameSite=Lax`, root path and browser-readable cookie defaults are preserved. The browser client factory exists but currently has no application callers.
 - **Supabase transport configuration:** `getSupabaseConfig` requires HTTPS, with HTTP allowed only for the explicit loopback hosts `localhost`, `127.0.0.1` and `[::1]`. LAN and remote HTTP origins are rejected. Origin-only validation and publishable-key restrictions remain in force. This does not prove TLS configuration or the identity of a remote deployment.
 
-The following findings remain outside the current implementation:
-
 - **Inline administration follow-up:** the confirmed project increment extends session refresh to `/admin/:path*`, `/projects/:path*` and `/project-images/:path*`, with separate authorization for owner queries/actions and session-independent public reads. Overview counts remain public even for a signed-in administrator.
-- **Response limits:** local Data API responses are capped at 1,000 rows. The owner accepts this read limit for the unpaginated public board, owner board and archive for now. Each query has its own cap; writes do not enforce a task-count limit. Lists can be incomplete above the cap. Revisit pagination as a project approaches it. Overview KPIs use exact server counts.
+- **Response limits:** local Data API responses are capped at 1,000 rows. Active public and owner boards are unpaginated and can be incomplete above the cap. Writes do not enforce a task-count limit. The archive uses cursor pagination. Overview KPIs use exact server counts.
 - **Project 404:** the original segment-level rendering issue is recorded in [Validation](validation.md#project-404-rendering-limitation); the current routing workaround is described above.
 
-Production dependency-audit and local read-only policy inspection evidence is recorded in [Validation](validation.md#structure-security-and-supporting-page-review--2026-11-08). The subsequent transport decision is recorded in [ADR 0002](adr/0002-single-administrator-and-rls.md#transport-hardening-update--2026-11-08). Further security, schema and dependency decisions still require owner confirmation.
-
-## Documentation and comments
-
-Use English for repository instructions, documentation, code and comments. Interface text uses the English source catalog with Spanish and Catalan translations. Conversation with the owner may remain in Spanish.
-
-The owner makes project decisions. ADRs, documentation and comments should describe them using wording such as "It has been decided", "The project uses" or "The owner selected", with context, reasons and consequences. Do not attribute decisions to agreements or consensus between parties. References to confirmation apply to actions that actually require permission.
-
-Keep the README concise. Use [Product requirements](product.md) for defined requirements and open choices, [Future ideas](ideas.md) for possibilities and [Validation](validation.md) for dated evidence. Propose ADRs for important architecture, security, dependency, functional or UX decisions. Keep proposals and accepted decisions distinguishable.
-
-References: [Next.js](https://nextjs.org/docs/app/getting-started/installation), [Tailwind with Next.js](https://tailwindcss.com/docs/installation/framework-guides/nextjs), [Supabase SSR](https://supabase.com/docs/guides/auth/server-side/creating-a-client) and [local CLI](https://supabase.com/docs/guides/local-development/cli/getting-started).
-
-## Project input validation
-
-`lib/projects/schemas.ts` defines the Zod schemas for project details, rich
-content and edit identity, together with their inferred types. Schema rules
-do not depend on FormData or action state. `satisfies` checks the details
-output against the Supabase insert contract without widening its type.
-
-`lib/projects/input.ts` reads FormData, validates it through those schemas
-and maps issues to stable field error codes. It owns the parser results
-and ProjectFormState response contract. Schemas reject unknown keys and
-avoid coercion; adapters allowlist editable fields and reject duplicates,
-files and null bytes. Text limits count Unicode code points. ProjectForm
-uses the response contract; saveProject uses parseProjectSubmission and
-validates identity separately. Authorization, slug uniqueness and writes
-remain in Server Actions and database policies/constraints. The current
-submission adapter additionally validates an explicit
-is_published string enum and converts it to a boolean. The content-only
-adapter still excludes publication. saveProject applies the content and
-publication together after authorization and an optimistic concurrency
-check; missing/duplicate/invalid publication values fail closed. The UI
-defaults new projects to private. The earlier separate publication action
-has been superseded.
+Overview reads the session in AppShell but is outside the proxy matcher. Its default server client has no cookie setter. Do not rely on that render to persist a refresh. See the [session verification steps](validation.md#session-renewal).
 
 ## Strict typing and runtime validation
 
-The owner selected Zod for new runtime input validation. Pin it as a direct runtime dependency and infer input/output types from schemas rather than maintaining duplicate form contracts. Treat external input as `unknown` until validated or narrowed. Do not use `any`, `as any`, `z.any()` or error suppressions to bypass the typing policy. Existing authentication validation is unchanged by the project-input work.
+Use the existing pinned Zod dependency for new runtime input validation and infer input/output types from schemas rather than maintaining duplicate form contracts. Treat external input as `unknown` until validated or narrowed. Do not use `any`, `as any`, `z.any()` or error suppressions to bypass the typing policy. Existing authentication validation is unchanged by the project-input work.
 
 TypeScript enables `strict` and `noUncheckedIndexedAccess`. ESLint uses TypeScript project information for `.ts`/`.tsx` files and rejects explicit `any` plus unsafe assignments, arguments, calls, property access and returns. Type-aware linting adds a TypeScript analysis step; run `npm run lint` as well as `npm run typecheck`, since they check different properties. Generated files and third-party dependency declarations remain outside the application lint scope. The dependency decision is recorded in ADR 0001.
-## Project rich-text prototype
+
+## Rich text and images
+
+Sharp 0.35.5 is a server-only dependency approved on 2026-11-14. Browser Canvas and delivery transformations do not replace authoritative input checks. Native libvips adds platform-specific binaries and processing overhead. The original Windows x64 measurement with Next.js 16.4.3 was 20,877,131 bytes uncompressed for sharp and @img/sharp-win32-x64 combined, not the full dependency closure or deployment size. Sharp is not shipped to the browser. Production artifact size, CPU and peak memory were not measured.
 
 Tiptap React, PM and StarterKit are direct dependencies pinned together at 3.35.1. Update them together because React and StarterKit require matching versions of Core and PM. No Tiptap hosted service, collaboration package, shadcn/ui adoption or separate backend is introduced. The custom image node stores only an asset UUID and required alternative text; external HTML image sources are not imported. The editor extension schema and the Zod persistence schema are tested together. Recursive list types are explicit only at the recursive boundary; document, leaf, mark and form types are inferred from Zod.
 
-Project controls use the shared listing/detail views, with session refresh covering those routes and private queries authorized separately. /admin only verifies authentication and redirects to Overview (`/`), preserving the session navigation integrated from main. Each Server Action verifies the current Auth user and is_admin with its own writable server client, allowlists/validates inputs and lets RLS enforce writes. Draft creation does not accept publication, identity, ordering or timestamps from the editable payload. Updates/publication compare the submitted updated_at value to reject stale writes. Publication is a separate saved-state operation; users should save edits before changing visibility. The form is not an autosave editor and does not yet intercept navigation with unsaved changes.
+Project Server Actions validate input, authorization and ready asset ownership. Updates compare updated_at to reject stale changes. Creation and editing use explicit saves. Public metadata uses plain text, never authored HTML.
 
-Migration 20261114000100 adds JSONB fields, repository_url, project_assets and the private project-images bucket. Its backfill preserves original descriptions and timestamps; the legacy description remains the plain-text summary used by cards and metadata. Original migration files are unchanged. project_assets uses ON DELETE RESTRICT to avoid losing the asset inventory when a parent is removed; project deletion is not offered until file/descendant deletion semantics are confirmed.
-
-Image delivery uses GET /project-images/:id and private, no-store responses. Normal requests use an anonymous client even when administrator cookies are present. Explicit preview=1 requests verify the administrator with a writable server client. Storage RLS independently checks publication, ready state and saved document references. Its SELECT policies allow download operations and administrator removal only, denying listing, signed URLs and transformation paths. A compatible storage.allow_only_operation helper is required; the migration fails closed when it is missing. The bucket permits WebP only, with a 2 MiB limit. The editor exposes image upload after the draft has been saved; the accepted Sharp implementation and limits are described below.
-
-### Focused database and HTTP checks
-
-The original pgTAP suite still requires its own empty disposable database and user-creation authorization. Do not run it against the populated owner instance. The new standalone rollback-only test in tests/project-content-db.sql uses unique fixture UUIDs and the existing administrator, without creating users or changing administrator permissions. It does not upload binary data. On this local instance it can be run with:
-
-```powershell
-Get-Content -Raw tests/project-content-db.sql | docker exec -i supabase_db_portfolio-kanban psql -U postgres -d postgres -v ON_ERROR_STOP=1
-```
-
-npm run test:public now includes the typed tests/project-content-http.ts test, sequentially with the existing HTTP tests because they share fixture population checks. It requires a local Next.js server, local Supabase, an existing administrator and the public URL/publishable key in the environment or ignored .env.local. KANBAN_TEST_URL defaults to http://127.0.0.1:3000. The new test rejects non-loopback targets. It uses a short-lived token for the existing local administrator signed with the local Auth container's key, held only in process memory. It never logs/persists the token or key, creates users or changes administrator authorization. It uploads unique WebP/PNG fixtures, exercises the real upload route and project Server Actions, and removes only that run's objects, assets and projects in order. The typed integration suite requires a production build for its Server Action manifest. Public/private delivery, signed-URL denial, hiding and preservation of user/data counts are asserted. This is HTTP verification, not browser interaction or visual acceptance.
-
-## Image-processing dependency proposal - 2026-11-14
-
-Historical proposal, subsequently accepted by the owner on the same date;
-see the implementation section below. This assessment records purpose,
-alternatives, trade-offs and measured weight as required by AGENTS.md.
-
-Sharp 0.35.5 would run only in server upload processing to decode JPEG, PNG
-and WebP input, enforce dimensions, resize, encode WebP and omit metadata
-before sending output to private Storage. It provides native image
-processing through libvips. The trade-offs are platform-specific binaries,
-CPU/memory use while decoding and an additional directly maintained
-dependency. Byte/pixel limits and upload tests remain necessary.
-
-Alternatives include browser Canvas preprocessing (no additional package,
-but browser-dependent output and no authoritative server input validation)
-and Supabase delivery transformations (managed resizing, but a paid feature
-that does not replace validating and normalizing incoming uploads and
-would change the selected controlled-delivery design). No alternative has
-been adopted.
-
-Local measurements in the Windows x64 worktree: npm ls resolves Sharp
-0.35.5 through Next.js 16.4.3. The installed sharp folder contains
-1,064,752 bytes and @img/sharp-win32-x64 contains 19,812,379 bytes, totaling
-20,877,131 bytes (about 19.9 MiB). This is an uncompressed disk measurement
-of those two folders, not the full dependency closure, a browser bundle
-size or a deployment artifact measurement. npm registry unpacked sizes
-are 962,168 and 19,812,379 bytes respectively; local generated files can
-explain a difference from registry sizes.
-
-The proposed server-only import would add no Sharp code to the browser
-bundle. Matching the existing version may reuse this local installation;
-that does not guarantee an unchanged production artifact. Deployment OS,
-architecture and Next.js file tracing must be measured once the actual
-upload implementation and deployment target exist. CPU/memory use has
-not been benchmarked.
-
-References: [Sharp](https://sharp.pixelplumbing.com/),
-[output and metadata](https://sharp.pixelplumbing.com/api-output/),
-[platform installation](https://sharp.pixelplumbing.com/install/),
-[Canvas output](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob)
-and [Supabase transformations](https://supabase.com/docs/guides/storage/serving/image-transformations).
-
-## Shared project controls and image upload implementation - 2026-11-14
-
-Sharp 0.35.5 is now accepted as a direct dependency; the earlier assessment
-above remains the proposal and measurement history. ProjectManagement
-lazily loads the rich form after opening its button. Creation is in
-/projects; editing and publication are in /projects/[slug]. /admin now
-verifies authentication and redirects to /projects. Sign-in redirects
-there, and sign-in/out invalidate the shared root layout. The proxy now
-renews sessions on /admin, /projects and /project-images. Public queries
-and metadata continue using anonymous clients; separately authorized
-managed queries can return drafts and private board content to the owner.
-
-Project actions live in app/projects/actions.ts, not under /admin. They
-continue independent server authorization, strict Zod validation, RLS,
-asset ownership checks and optimistic updated_at matching. Successful
-saves redirect to the server-validated slug in the shared project view.
+Image delivery uses GET /project-images/:id and private, no-store responses. Normal requests use an anonymous client even when administrator cookies are present. Explicit preview=1 requests verify the administrator with a writable server client. Storage RLS independently checks publication, ready state and saved document references. Its SELECT policies allow download operations and administrator removal only, denying listing, signed URLs and transformation paths. A compatible storage.allow_only_operation helper is required; the migration fails closed when it is missing. The bucket permits WebP only, with a 2 MiB limit.
 
 POST /project-images runs in Node, requires a same-origin Origin header
 and administrator session, bounds actual streamed body bytes to 8 MiB plus
@@ -706,130 +548,7 @@ Storage upload is it marked ready. Compensation removes only the exact
 asset created by that request, object first. Failed cleanup preserves the
 pending row. Successful unsaved uploads and removed document nodes retain
 private stored files. There is no automatic orphan cleanup or existing-file
-delete UI. This avoids assuming a deletion policy; file lifecycle and
-project deletion remain explicit follow-up decisions. Save the initial
-draft before attaching images. Saving and closing the form are disabled
-while its upload is pending. No autosave or navigation-discard guard is
-implemented.
-
-## Current review environment - 2026-11-14
-
-The project CRUD working prototype is available locally at
-http://127.0.0.1:3015/projects, with authentication at
-http://127.0.0.1:3015/admin/login. It runs this worktree with
-`npm run dev -- -p 3015 -H 127.0.0.1` and the existing local Supabase
-instance. Public Supabase configuration is injected only into the server
-process; no environment or credential file is committed. The listener is
-restricted to loopback. Development mode allows local HTTP authentication;
-production authentication still requires HTTPS.
-
-This is a temporary local review session. It depends on this computer and
-the local Supabase containers remaining available. It is not a remote
-deployment or a publicly shareable URL. No hosting account is connected,
-no remote Supabase project is linked, and the deployment provider remains
-unselected. A remote review environment needs the owner's hosting and
-Supabase environment choice, credentials, a migration/configuration plan,
-and an existing authorized administrator. Do not publish the loopback
-Supabase URL or automatically create remote users. UI acceptance remains
-pending; the UI implementation commit is explicitly marked WIP.
-
-## Native project form modal - 2026-11-15
-
-ProjectManagement now opens the lazily loaded project form inside a native
-HTML dialog with showModal(), replacing the provisional inline section.
-This uses the existing React client boundary and adds no dependencies.
-The modal has a labelled heading, internal vertical scrolling and an
-explicitly aligned opening button. The later cozy styling update below
-supersedes the first left-aligned/sticky-close presentation.
-
-The browser supplies the top layer and inert background. A keyboard handler
-cycles focus at the first/last enabled visible controls and blocks Escape
-while busy. Native closedby switches between closerequest and none; the
-cancel handler also prevents idle/native close requests from bypassing
-React state. Body overflow is restored on close/unmount, and focus returns
-to the opener. Project save/upload and publication report pending state
-separately, so modal dismissal is blocked throughout either operation and
-the form cannot save concurrently with publication. The existing translated
-closeForm message is reused. Backend authorization and data rules are not
-changed by this presentation update.
-
-## Cozy modal and rich-text presentation - 2026-11-15
-
-ProjectManagement now uses a flex dialog with a fixed header and footer;
-only project-dialog-body scrolls. The opening action and footer actions
-align right. In the Projects listing, the introduction and creation action
-share a flex row from the lg breakpoint (1,024px); smaller viewports stack
-them with a full-width trigger. ProjectManagement accepts optional wrapper
-and trigger classes, preserving the detail view's existing spacing.
-The X and bottom Close action share pending-operation guards.
-The footer submit button targets ProjectForm by its native form attribute.
-ProjectForm reports a strictly typed busy/pending/canSubmit status, keeping
-editor validity and upload/save guards intact without moving domain logic
-into the modal. Status resets on close. Escape is handled in capture phase
-so dismissal also works when the rich-text editor owns focus.
-
-globals.css defines a 420ms opacity/14px-rise/slight-scale entrance and a
-320ms backdrop fade with gentle blur. prefers-reduced-motion disables
-these animations and the related color/shadow transitions. No animation
-dependency or JavaScript animation timer is used.
-
-RichTextEditor retains its existing commands and schema. EditorToolButton
-renders local SVG/typographic symbols with translated accessible names and
-native hover titles. The toolbar groups text, headings, lists, blocks,
-links and history, wrapping on narrow screens. Controls retain 44px
-targets, pressed states and visible focus. The field shell integrates the
-image-upload footer and uses palette-based surfaces/focus treatment. An
-empty paragraph is detected with CSS :has to display the translated
-data-placeholder hint; that hint is not persisted as project content.
-
-## Board-focused detail and visibility form - 2026-11-15
-
-ProjectForm renders the same controlled native button switch in both
-creation and editing, initialized from is_published or false. A hidden
-field sends true/false explicitly; changing the switch has no write side
-effect until save. The switch supports keyboard activation, a linked
-label/help, aria-checked, disabled states and reduced-motion styling.
-The existing save/upload busy guards also cover visibility. Creation
-uses the generic Create project label and saves to ?saved=1 without
-edit=1. ProjectManagement retains optional explicit editor entry.
-
-The detail keeps a screen-reader project heading and compact back/edit
-controls above the board. Supporting rich content remains editable and
-stored; its former visible detail sections are removed. Public metadata
-continues to use the existing session-independent published query.
-Creation image staging is a proposal in ADR 0002, not implemented.
-
-
-## Project information dialog - 2026-11-15
-
-The detail shows the project title and ProjectInformation icon, with
-administrator-only edit controls in the same header. ProjectInformation
-is a client trigger/dialog shell receiving server-rendered RichTextContent
-as children. Description, objectives, repository and the empty-information
-message use existing authorization and next-intl catalogs. Public drafts
-remain inaccessible before any information component is constructed.
-
-ProjectDialog is shared by information and ProjectManagement. It owns
-native dialog synchronization, initial heading focus, Tab cycling, Escape,
-focus/scroll restoration, header X and footer Close. Editing supplies
-save actions and busy guards; information has only dismissal controls.
-The existing CSS animation and reduced-motion treatment apply to both.
-The Read only badge is no longer rendered. No dependency or database
-change is introduced. Requested status/is_hidden fields remain a proposal
-in ADR 0001 until the owner confirms their data/access semantics.
-
-## Information modal editing refinement - 2026-11-15
-
-ProjectInformation receives editable project values only for the verified
-administrator. Its footer switches the existing ProjectDialog from
-server-rendered information to the lazily loaded shared ProjectForm.
-Submission/busy status uses ProjectFormStatus and the same server action,
-validation and authorization as creation/editing elsewhere. Title changes
-refocus the dialog heading; closing resets the editor mode/status and
-restores focus to the information icon. There is no nested dialog. The
-icon uses an undecorated 44px button with an accessible name/focus ring.
-
-## Creation image staging and draft saves - 2026-11-15
+delete UI.
 
 ProjectForm owns one ProjectImageStaging store for both rich-text fields.
 The store holds original File values, UUIDs, blob previews and known
@@ -851,17 +570,25 @@ applies requested visibility and redirects. Failed uploads attempt to
 persist successful references; retry reuses known asset IDs. A transport
 failure can leave an unreferenced private upload; cleanup remains pending.
 
-Form details are controlled so failed actions retain name, slug and
-repository alongside editor content. The retained-draft message explains
-what survives closing. Save/upload pending state blocks dismissal. No
-new schema, dependency or Storage permission is introduced.
-
 readImageForm sets the original multipart Content-Type on Response,
 rather than Blob.type: Blob lowercasing otherwise corrupts case-sensitive
 WebKit boundaries. Existing byte, pixel and normalization limits remain.
 
+The shared editor and renderer live in `components/editor/`. Project, task and comment forms load on demand with `next/dynamic` so reading a board does not download Tiptap. Keep the read-only renderer independent of the editor extensions.
 
-## Image persistence browser tests - 2026-11-15
+`useEditorField` tracks each field’s valid serialized value, upload and selected file input. Projects retain independent description and objectives selections; submitting focuses the first pending file. `TaskForm` owns task fields and reports readiness to the board dialog. Tasks and comments block submission until insertion or discard. Comments additionally require nonempty content and guard Ctrl+Enter and Command+Enter.
+
+### Focused database and HTTP checks
+
+The original pgTAP suite still requires its own empty disposable database and user-creation authorization. Do not run it against the populated owner instance. The new standalone rollback-only test in tests/project-content-db.sql uses unique fixture UUIDs and the existing administrator, without creating users or changing administrator permissions. It does not upload binary data. On this local instance it can be run with:
+
+```powershell
+Get-Content -Raw tests/project-content-db.sql | docker exec -i supabase_db_portfolio-kanban psql -U postgres -d postgres -v ON_ERROR_STOP=1
+```
+
+npm run test:public now includes the typed tests/project-content-http.ts test, sequentially with the existing HTTP tests because they share fixture population checks. It requires a local Next.js server, local Supabase, an existing administrator and the public URL/publishable key in the environment or ignored .env.local. KANBAN_TEST_URL defaults to http://127.0.0.1:3000. The new test rejects non-loopback targets. It uses a short-lived token for the existing local administrator signed with the local Auth container's key, held only in process memory. It never logs/persists the token or key, creates users or changes administrator authorization. It uploads unique WebP/PNG fixtures, exercises the real upload route and project Server Actions, and removes only that run's objects, assets and projects in order. The typed integration suite requires a production build for its Server Action manifest. Public/private delivery, signed-URL denial, hiding and preservation of user/data counts are asserted. This is HTTP verification, not browser interaction or visual acceptance.
+
+## Image persistence browser tests
 
 Run `npm run test:images` against a running local production build and the
 existing local Supabase instance, configured as for `test:public` with
@@ -895,158 +622,11 @@ failed-upload retry without duplicate assets. The tests remove only their
 UUID-named project/asset/Storage fixtures, stop their own browser, and check
 that existing project/asset/column/task/user/administrator counts match.
 
-ProjectDialog ignores bubbling file-input `cancel` events. Only a cancel
+The shared `Dialog` ignores bubbling file-input `cancel` events. Only a cancel
 originating at the dialog is treated as dialog dismissal; explicit Close/X
 and Escape keep their existing busy guards. Selecting an unchanged file or
 cancelling its picker must preserve the open form and staged images.
 
-
-### Following an image upload through the form
-
-`ProjectForm` is shared between creation and editing. Its `useActionState`
-callback receives the outer form's FormData; rich-text JSON lives in the
-`description_content` and `objectives_content` hidden fields. File pickers
-have no form field name: images travel separately, never in the Server
-Action request carrying project details.
-
-1. `EditorImageUpload.upload()` validates the trimmed alternative text
-   (1-300 characters), selection and source size before attempting any upload.
-   An `invalidAlt` error returns immediately; it produces no network request.
-2. Creation stages the File under a local UUID in `ProjectImageStaging`,
-   creates a blob preview and calls the editor's `onInsert`. Storage is
-   untouched at this point. Editing instead calls `uploadProjectImage`
-   immediately with the existing project ID.
-3. `uploadProjectImage` posts multipart `project_id` and `file` to
-   `/project-images`. The browser sets Content-Type/boundary. Its JSON
-   result is validated with `imageUploadResultSchema`.
-4. The POST handler checks same-origin, administrator authorization,
-   multipart fields, source size and project existence. `readImageForm`
-   bounds streamed bytes; `normalizeProjectImage` validates the raster,
-   bounds pixels, strips metadata and produces WebP. The handler inserts
-   a pending `project_assets` row, uploads the object into private Storage
-   and marks the asset ready. Success is HTTP 201 with its UUID; failures
-   use 400/401/403/413/503 and a stable error code. Request-local cleanup
-   compensates failed persistence.
-5. `RichTextEditor.onInsert` validates the candidate document and appends
-   an image root block `{ type: "image", attrs: { assetId, alt } }`.
-   `onUpdate` serializes the editor JSON back into ProjectForm's hidden
-   field. In creation the ID is initially local; in editing it is the
-   uploaded asset UUID. No inserted node means the image is absent from
-   the next project save, even if an upload already succeeded.
-6. On creation save, `prepareCreationImages` validates all fields, creates
-   a private draft and uploads referenced staged files sequentially. It
-   replaces local IDs with returned asset IDs and saves private progress
-   before normal `saveProject` applies the selected publication. Editing
-   calls `saveProject` directly with the JSON's existing asset references.
-7. `persistProject` authorizes again, validates input, verifies every image
-   is ready and belongs to this project, then applies the optimistic
-   timestamp update. Successful save revalidates project pages and redirects.
-8. `RichTextContent` renders image references through `/project-images/:id`.
-   Administrator previews use `?preview=1`; public requests use a separate
-   anonymous client. Storage/database policies check access on delivery.
-
-Debug the first boundary whose expected evidence is missing:
-
-| Observation | Check |
-| --- | --- |
-| No POST after Insert while editing | Alternative text/file errors and whether the button/editor is enabled |
-| No POST after Insert while creating | Expected: staging is local until Create project |
-| POST fails | Response error code, authentication/origin, decoding/size limits or Storage failure |
-| POST returns 201 but no image node | `RichTextEditor.onInsert`, candidate document limits and command result |
-| Node exists but save fails | Server Action errors, ready/ownership validation, updated_at or slug conflict |
-| Saved node exists but image does not decode | GET response for its asset UUID and publication/preview authorization |
-
-`test:images` uses trusted pointer clicks and records only upload request IDs
-and HTTP status codes. It checks that invalid alt sends no POST, corrupt
-bytes return 400 without an inserted node/asset, and correction uploads and
-inserts on the next click. `tests/image-upload.test.ts` isolates the client
-transport with mocked fetch: multipart fields/bytes, browser-owned boundary,
-server error mapping and malformed/network responses. Actual persistence
-and rendering are covered by the HTTP/browser suites, not those mocks.
-
-
-### Preventing selected images from being lost on submit
-
-EditorImageUpload intercepts Enter in its alternative-text field to run the
-same insertion handler as its button, preventing the enclosing form's implicit
-submit. Composition commits and repeated keydown events do not start another
-upload. Blank/invalid alternative text keeps focus and reports aria-invalid
-with an associated error. The visible required label and aria-required apply
-to image insertion; native required is deliberately absent because the empty
-upload controls must not block saving a project after successful insertion.
-
-ProjectForm's submit capture checks both file inputs before dispatching its
-Server Action. A nonempty selection cancels submission, preserves form/file
-values, announces pendingImages and focuses that file. Discard selection clears
-only the local picker; it does not delete stored assets. Input changes,
-insertion updates and form button interactions clear a previous pending-image
-notice. A subsequent explicit save rechecks the actual file inputs.
-
-The uploader reports the selected filename, local insertion or completed
-upload separately. In creation the preview remains local until Create project;
-in editing upload precedes insertion and the project still needs saving.
-These controls change neither server authorization/validation nor Storage
-permissions. They prevent accidental data omission at the browser boundary.
-
-## Confirmed project follow-up boundary - 2026-11-20
-
-The owner verified the fixed image flow. This project increment implements
-lifecycle, mandatory cancellation reasons and a listed-but-inaccessible hidden
-flag. New and existing projects start in Active / in development. Projects cannot
-be deleted; cancellation preserves their data. Earlier deletion discussions in
-this document are historical and do not authorize a deletion action or cleanup.
-Column CRUD is excluded from the initial scope. The common predefined column set
-belongs to task CRUD; four columns is provisional and the final count/labels
-remain undecided.
-
-The owner confirmed the plan and instructed implementation. The local migrated
-schema now contains status/is_hidden/cancellation_reason; ADRs 0001/0002 record
-the schema, reason behavior and safe listing/detail split. Remote migrations,
-broad file cleanup and deployment remain outside this increment. No dependency
-or new Markdown file was added.
-
-### Lifecycle and hidden-project implementation
-
-ProjectForm submits explicit status, is_hidden and cancellation_reason values.
-The project status, task status and task priority pickers share the same
-palette-based styling. Browsers without customizable select support use
-their native pickers.
-parseProjectSubmission validates them with Zod before existing Server Actions
-persist changes with authorization and optimistic updated_at matching. Cancelled
-requires a trimmed, nonblank plain-text reason up to 2,000 Unicode code points.
-The shared form retains the reason in other states; the information modal shows
-it only for Cancelled. Publication, hiding and lifecycle remain independent.
-
-Anonymous listing queries call list_project_summaries and validate a fixed
-summary type. Hidden cards have name/status only and no link; unpublished rows
-never appear. Full project queries and descendant/asset RLS exclude hidden rows.
-Owner listing/detail queries remain separately authorized and permit management
-of every visibility combination. Metadata and ordinary image requests stay
-anonymous even when a request includes administrator cookies.
-
-Local migrations:
-
-- 20261120000100_project_lifecycle_and_hidden.sql adds fields, checks, listing RPC,
-  access policies and authenticated project DELETE denial.
-- 20261120000200_cancellation_reason_whitespace.sql aligns database whitespace
-  validation with JavaScript trim after its BOM-only regression failed.
-
-New management tests are tests/project-management.test.ts and
-tests/project-management-db.sql. The SQL suite runs in one rolled-back transaction
-with unique fixtures and the existing local administrator; it creates no users
-and is safe for the populated local instance. Run it with:
-
-~~~powershell
-Get-Content -Raw -Encoding UTF8 tests/project-management-db.sql | docker exec -i supabase_db_portfolio-kanban psql -U postgres -d postgres -X -v ON_ERROR_STOP=1
-~~~
-
-The existing HTTP and browser suites also exercise lifecycle, visibility and
-reason controls. Their local-only fixture cleanup requires the existing Docker
-PostgreSQL container because the application is no longer allowed to delete
-projects. Cleanup validates exact fixture UUIDs/slugs and removes only those
-projects after their exact test image objects are removed. The empty-database
-pgTAP suite's project-delete expectation was updated but that suite must still
-not run against a populated owner instance.
 ## Task management
 
 The task dialog requests an exact visible comment count when the detail
@@ -1100,34 +680,6 @@ require a ready, referenced image, an active visible task and a visible,
 published project. Owner previews authorize separately. Unreferenced uploads
 stay private and follow the pending file cleanup policy.
 
-The owner dialog also edits expected completion date, visibility and stage. The task editor styles the native status and priority pickers where
-customizable selects are supported. The due-date field allows direct entry
-and opens a themed calendar with arrow-key navigation, Page Up and Page Down
-for months, and Shift with those keys for years. The native date picker
-remains available where the themed calendar is unsupported. The editor uses
-the same switch styling as project visibility for Hide from visitors. The
-archive action is in the edit dialog footer and opens a confirmation view.
-
-The shared board uses cream task cards and warm gradients derived from the
-existing palette: peach, honey, warm cream and sage. Column headings pair
-localized stage names with a checklist, hourglass, document inspection or
-circled check. The project detail header keeps the board close to the title
-and retains a separate accessible board heading.
-The project detail fills the viewport and gives the board the space below
-the app navigation, project header and any board errors. Column headers
-stay visible while the task lists scroll vertically. The owner Add task
-action appears as a row below the tasks and scrolls with the list.
-Below 83rem, the board stacks columns as independent disclosures and the
-document scrolls vertically. The first column with visible tasks opens by
-default, or the first column if all are empty. At 83rem and wider, columns
-sit side by side with independently scrollable task lists.
-The space below the board uses 1.25rem on phones and 1.5rem on wider layouts.
-Successful task changes update the board without a confirmation banner.
-Add task opens the editor with that column selected. Completed cards carry
-a visual check and a struck-through title. Compact priority badges and
-calendar dates sit below the title and wrap to fit the card. The detail
-dialog shows the full metadata labels.
-
 Activating a card opens the task detail dialog, with read-only content for
 visitors and separate edit, reorder and archive controls for the owner.
 Selector moves append to the destination. The whole card can be dragged
@@ -1137,7 +689,12 @@ horizontal edges of the board. Archiving preserves the row and excludes it
 from both boards. The owner can open Archived tasks from the board header.
 The modal lists the latest archives first, shows the archive date in UTC
 and expands each task to its read-only detail with owner image previews.
-The archive query is scoped to the current project and checks owner access.
+Opening the dialog starts a private, non-cacheable GET to
+`/task-archive/[projectId]`. Each page verifies the owner independently
+and reads up to 21 archived rows for that project. The extra row indicates
+whether another page follows the 20 returned tasks. The cursor preserves
+the database timestamp precision (`before`, descending) and breaks ties
+by UUID (`afterId`, ascending). Closing the dialog aborts pending requests.
 
 Cancelled projects expose their saved reason from the status in the detail
 header and from a separate action in the catalog. The catalog batches a read
