@@ -296,3 +296,17 @@ Making comments inherit task visibility alone would expose working notes
 on public tasks. A separate bucket would isolate comment uploads at the
 cost of duplicating storage controls. The shared bucket retains the
 existing file cleanup policy.
+
+## Update: authorization during server rendering
+
+The shared shell and managed project, column and task reads previously
+verified the same administrator separately. The project now uses React
+`cache` to share the verified Supabase client within one Server Component
+render. Managed reads fail closed without that client. Each new render
+verifies access again. A persistent authorization cache could carry an
+outdated decision across requests and is excluded.
+
+The proxy, Server Actions and Route Handlers retain independent checks.
+Public reads still use anonymous clients and RLS still applies to every
+query. A failed verification cannot be retried through a different managed
+read in the same render.

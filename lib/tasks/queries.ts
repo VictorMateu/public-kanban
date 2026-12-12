@@ -1,7 +1,6 @@
 import "server-only";
 
-import { getAdministrator } from "../auth/server";
-import { createServerSupabaseClient } from "../supabase/server";
+import { requireRenderAdminClient } from "../auth/render";
 
 import type { z } from "zod";
 
@@ -38,8 +37,7 @@ export async function listPublishedTasks(projectId: string): Promise<Task[]> {
 }
 
 export async function listManagedTasks(projectId: string): Promise<Task[]> {
-  const client = await createServerSupabaseClient();
-  if (!await getAdministrator(client)) throw new Error("Administrator authorization required.");
+  const client = await requireRenderAdminClient();
   const { data, error } = await client.from("tasks").select("*").eq("project_id", projectId)
     .is("archived_at", null).order("position").order("id");
   if (error) throw new Error("Unable to query managed tasks.", { cause: error });

@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAdministrator } from "../auth/server";
-import { createServerSupabaseClient } from "../supabase/server";
+import { requireRenderAdminClient } from "../auth/render";
 
 import { createPublicSupabaseClient } from "../supabase/public";
 import type { Database } from "../supabase/database.types";
@@ -71,8 +71,7 @@ export async function findProjectRoute(slug: string, session?: SupabaseClient<Da
 
 // Private queries authorize independently; public queries above always stay anonymous.
 export async function listManagedProjects(): Promise<ListedProject[]> {
-  const client = await createServerSupabaseClient();
-  if (!await getAdministrator(client)) throw new Error("Administrator authorization required.");
+  const client = await requireRenderAdminClient();
   const { data, error } = await client.from("projects").select("id, slug, name, description, status, is_hidden, is_published, position, description_content").order("position").order("id");
   if (error) throw new Error("Unable to query managed projects.", { cause: error });
   return data.map(({ description_content, ...summary }) => ({
@@ -83,8 +82,7 @@ export async function listManagedProjects(): Promise<ListedProject[]> {
 
 export async function listCancellationReasons(projectIds: string[], administrator: boolean): Promise<Map<string, string>> {
   if (projectIds.length === 0) return new Map();
-  const client = administrator ? await createServerSupabaseClient() : createPublicSupabaseClient();
-  if (administrator && !await getAdministrator(client)) throw new Error("Administrator authorization required.");
+  const client = administrator ? await requireRenderAdminClient() : createPublicSupabaseClient();
   const query = client.from("projects").select("id, cancellation_reason").eq("status", "cancelled").in("id", projectIds);
   const { data, error } = await (administrator ? query : query.eq("is_published", true).eq("is_hidden", false));
   if (error) throw new Error("Unable to query project cancellation reasons.", { cause: error });
@@ -92,8 +90,7 @@ export async function listCancellationReasons(projectIds: string[], administrato
 }
 
 export async function getManagedProjectBySlug(slug: string): Promise<Project | null> {
-  const client = await createServerSupabaseClient();
-  if (!await getAdministrator(client)) throw new Error("Administrator authorization required.");
+  const client = await requireRenderAdminClient();
   const { data, error } = await client.from("projects").select("*").eq("slug", slug).maybeSingle();
   if (error) throw new Error("Unable to query the managed project.", { cause: error });
   return data ? readProject(data) : null;

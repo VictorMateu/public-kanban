@@ -254,9 +254,16 @@ test("rich project HTTP paths enforce image visibility without creating users", 
     });
     assert.equal((await admin.from("projects").update({ is_published: true }).eq("id", id)).error, null);
     await context.test("published detail shows the board and images remain available without redirects", async () => {
-      const response = await fetch(origin.origin + "/projects/" + slug);
+      const url = origin.origin + "/projects/" + slug;
+      const [owner, response] = await Promise.all([
+        fetch(url, { headers: { Cookie: cookie } }),
+        fetch(url),
+      ]);
+      assert.equal(owner.status, 200);
+      assert.match(await owner.text(), /data-open-archive/);
       assert.equal(response.status, 200);
       const html = await response.text();
+      assert.doesNotMatch(html, /data-open-archive|data-new-task/);
       assert.ok(!html.includes("<strong>Rich HTTP fixture</strong>"));
       assert.ok(!html.includes('alt="Fixture diagram"'));
       assert.ok(html.includes("Private board fixture task"));
