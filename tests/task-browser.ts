@@ -94,9 +94,10 @@ test("owner manages tasks with the dialog, keyboard, pointer and touch", { timeo
     async function create(title: string, fillDescription?: () => Promise<void>) {
       await waitFor(async () => {
         if (!await exists("[data-new-task]")) return false;
-        if (!await exists(editable)) await click("[data-new-task]");
-        return exists(editable);
+        if (!await exists(dialog)) await click("[data-new-task]");
+        return exists(dialog);
       }, "open task editor after hydration");
+      await has(editable);
       assert.equal(await evaluate("document.activeElement.id"), "task-editor-heading");
       assert.equal(await exists(dialog + " [data-archive-task]"), false);
       await click(editable);
@@ -159,7 +160,7 @@ test("owner manages tasks with the dialog, keyboard, pointer and touch", { timeo
     const archiveTrigger = "[data-open-archive]";
     await click(archiveTrigger);
     await has(dialog);
-    assert.match(z.string().parse(await evaluate("document.querySelector('dialog:modal').textContent")), /No tasks have been archived yet/);
+    await waitFor(async () => await evaluate("document.querySelector('dialog:modal').textContent.includes('No tasks have been archived yet')") === true, "load empty archive");
     await press("Escape", 27);
     await waitFor(async () => !await exists(dialog), "close the empty archive");
     assert.equal(await exists(archiveTrigger + ":focus"), true);
@@ -184,16 +185,10 @@ test("owner manages tasks with the dialog, keyboard, pointer and touch", { timeo
     const alphaTags = ["Internationalization".repeat(2).slice(0, 30), "Accessibility", "Documentation"];
     const tagList = (id: string) => card(id) + ` [id="task-${id}-tags"]`;
     const png = await sharp({ create: { width: 64, height: 32, channels: 3, background: "#cba56b" } }).png().toBuffer();
-    let imagePath = "";
-    const alpha = await create("Task Alpha", async () => {
-      await has(descriptionEditor);
-      await click(descriptionEditor);
-      await send("Input.dispatchKeyEvent", { type: "keyDown", key: "b", code: "KeyB", modifiers: 2 });
-      await send("Input.dispatchKeyEvent", { type: "keyUp", key: "b", code: "KeyB", modifiers: 2 });
-      await send("Input.insertText", { text: "Task with a diagram" });
-      await has(descriptionEditor + " strong");
-      const file = `${dialog} input[type=file]`;
-      const uploadGroup = `${dialog} [role=group]:has(input[type=file])`;
+    const file = `${dialog} input[type=file]`;
+    const uploadGroup = `${dialog} [role=group]:has(input[type=file])`;
+    async function selectPendingImage() {
+      await has(confirm + ":enabled");
       await has(file + ":enabled");
       await evaluate(`function(selector, png) {
         const field = document.querySelector(selector);
@@ -202,6 +197,25 @@ test("owner manages tasks with the dialog, keyboard, pointer and touch", { timeo
         field.files = files.files;
         field.dispatchEvent(new Event("change", { bubbles: true }));
       }`, [file, png.toString("base64")]);
+      await has(confirm + ":disabled");
+      await click(editable);
+      await press("Enter", 13);
+      await evaluate("function(selector) { document.querySelector(selector).form.requestSubmit(); }", [editable]);
+      assert.equal(await evaluate("function(selector) { return document.querySelector(selector)?.files[0]?.name; }", [file]), "diagram.png");
+      await has(file + ":enabled");
+    }
+    let imagePath = "";
+    const alpha = await create("Task Alpha", async () => {
+      await has(descriptionEditor);
+      await click(descriptionEditor);
+      await send("Input.dispatchKeyEvent", { type: "keyDown", key: "b", code: "KeyB", modifiers: 2 });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", key: "b", code: "KeyB", modifiers: 2 });
+      await send("Input.insertText", { text: "Task with a diagram" });
+      await has(descriptionEditor + " strong");
+      await selectPendingImage();
+      await click(`${uploadGroup} button:first-of-type`);
+      await has(`${uploadGroup} input[aria-invalid=true]`);
+      assert.equal(await exists(confirm + ":disabled"), true);
       await click(`${uploadGroup} input[aria-required=true]`);
       await send("Input.insertText", { text: "Task diagram" });
       await click(`${uploadGroup} button:first-of-type`);
@@ -299,6 +313,10 @@ test("owner manages tasks with the dialog, keyboard, pointer and touch", { timeo
     await has(open(beta) + ":focus");
     assert.equal(await exists(dialog), false);
     await edit(alpha);
+    await selectPendingImage();
+    await click(`${uploadGroup} button:nth-of-type(2)`);
+    await has(confirm + ":enabled");
+    assert.equal(await evaluate("function(selector) { return document.querySelector(selector).files.length; }", [file]), 0);
     const status = `${dialog} select[name=columnId]`;
     await click(status);
     await has(status + ":open");

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 
-export function ProjectDialog({ id, title, closeLabel, open, busy = false, onClose, onAfterClose, triggerRef, children, leadingAction, actions }: {
+export function Dialog({ id, title, closeLabel, open, busy = false, onClose, onAfterClose, triggerRef, children, leadingAction, actions }: {
   id: string; title: string; closeLabel: string; open: boolean; busy?: boolean;
   onClose: () => void; onAfterClose?: () => void;
   triggerRef: RefObject<HTMLButtonElement | null>; children: ReactNode; leadingAction?: ReactNode; actions?: ReactNode;

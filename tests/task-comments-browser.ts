@@ -160,6 +160,10 @@ test("the task dialog manages rich comments and public image access", { timeout:
       field.dispatchEvent(new Event('change', { bubbles: true }));
     }`, [section, [...png]]);
     assert.equal(await exists(submit + ":disabled"), true, "an uninserted image blocks posting");
+    await click(textbox);
+    await press("Enter", 13, 2);
+    assert.equal(await evaluate("function(selector) { return document.querySelector(selector).files[0]?.name; }", [section + " input[type=file]"]), "comment-diagram.png");
+    assert.equal(await exists(section + " li"), false, "Ctrl+Enter cannot post while an image is pending");
     const upload = section + " [role=group]:has(input[type=file])";
     await click(upload + " input:not([type=file])");
     await send("Input.insertText", { text: "A diagram of the task" });

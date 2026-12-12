@@ -7,7 +7,7 @@ import { readRichText, richTextToPlainText } from "../../../lib/projects/rich-te
 import { ProjectBoard } from "../../../components/projects/project-board";
 import { getAdministrator } from "../../../lib/auth/server";
 import { ProjectInformation } from "../../../components/projects/project-information";
-import { RichTextContent } from "../../../components/projects/rich-text-content";
+import { RichTextContent } from "../../../components/editor/rich-text-content";
 import { getManagedProjectBySlug, getPublishedProjectBySlug } from "../../../lib/projects/queries";
 import { isProjectSlug } from "../../../lib/projects/slug";
 import { ENABLED_QUERY_FLAG, PROJECT_SAVED_PARAM } from "../../../lib/projects/urls";

@@ -1,11 +1,16 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useFormatter, useTranslations } from "next-intl";
 import { mutateTaskComment } from "../../app/projects/comment-actions";
 import { commentPageSchema, type CommentMutation, type CommentPage, type CommentResult, type TaskComment } from "../../lib/tasks/comment-schemas";
-import { RichTextContent } from "../projects/rich-text-content";
-import { TaskCommentForm } from "./task-comment-form";
+import { EditorLoading } from "../editor/editor-loading";
+import { RichTextContent } from "../editor/rich-text-content";
+
+const TaskCommentForm = dynamic(() => import("./task-comment-form").then((module) => module.TaskCommentForm), {
+  loading: EditorLoading,
+});
 
 export type TaskCommentsManagement = { projectId: string; onBusyChange: (busy: boolean) => void };
 type Cursor = NonNullable<CommentPage["next"]>;

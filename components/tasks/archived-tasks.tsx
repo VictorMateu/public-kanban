@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import type { KanbanColumn } from "../../lib/columns/queries";
 import type { Task } from "../../lib/tasks/queries";
-import { ProjectDialog } from "../projects/project-dialog";
+import { Dialog } from "../shared/dialog";
 import { TaskDetail } from "./task-detail";
 
 export function ArchivedTasks({ tasks, columns }: { tasks: Task[] | null; columns: KanbanColumn[] }) {
@@ -18,7 +18,7 @@ export function ArchivedTasks({ tasks, columns }: { tasks: Task[] | null; column
   return <>
     <button ref={trigger} type="button" data-open-archive="" aria-haspopup="dialog" aria-controls={id} aria-expanded={open}
       className="project-secondary-action" onClick={() => setOpen(true)}>{t("archivedTasks")}</button>
-    <ProjectDialog id={id} title={t("archivedTasks")} closeLabel={t("close")} open={open} triggerRef={trigger} onClose={() => {
+    <Dialog id={id} title={t("archivedTasks")} closeLabel={t("close")} open={open} triggerRef={trigger} onClose={() => {
       setOpen(false);
       setExpanded([]);
     }}>
@@ -42,6 +42,6 @@ export function ArchivedTasks({ tasks, columns }: { tasks: Task[] | null; column
           </li>)}
         </ul>
       )}
-    </ProjectDialog>
+    </Dialog>
   </>;
 }

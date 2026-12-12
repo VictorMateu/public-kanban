@@ -329,6 +329,12 @@ test("browser image persistence across creation, reload, editing and visibility"
       assert.equal(uploads.length, initialUploads, "Creation preview stays local until explicit save");
       assert.equal(await truth('function(message) { return [...document.querySelectorAll("dialog:modal [role=status]")].some(el=>el.textContent===message); }', [editorMessages.imageStaged]), true, "Local staging is distinct from a completed upload");
       await chooseFile(1);
+      await chooseFile(0);
+      await submit();
+      await waitFor(() => truth('document.activeElement===document.querySelectorAll("dialog:modal input[type=file]")[0]'), "description takes focus when both fields have pending files");
+      const firstPendingId = z.string().parse(await evaluate('document.activeElement.id'));
+      await click(`div[role=group]:has([id=${JSON.stringify(firstPendingId)}]) button:last-of-type`);
+      assert.equal(await truth('document.querySelectorAll("dialog:modal input[type=file]")[1].files.length===1'), true, "clearing the description preserves the objectives selection");
       await submit();
       await waitFor(() => truth('function(message) { return document.querySelector("dialog:modal [role=alert]")?.textContent===message; }', [sourceMessages.ProjectForm.pendingImages]), "creation does not silently discard a second selected file");
       assert.equal(await truth('document.activeElement===document.querySelectorAll("dialog:modal input[type=file]")[1]'), true, "The pending file receives focus");

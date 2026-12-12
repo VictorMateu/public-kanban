@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ProjectDialog } from "./project-dialog";
+import { Dialog } from "../shared/dialog";
 
 export function ProjectCancellationDialog({ projectName, reason, badgeClassName }: { projectName: string; reason: string; badgeClassName: string }) {
   const t = useTranslations("ProjectInformation");
@@ -19,9 +19,9 @@ export function ProjectCancellationDialog({ projectName, reason, badgeClassName 
       onClick={() => setOpen(true)}>
       {status}
     </button>
-    <ProjectDialog id={id} title={form("cancellationReason")} closeLabel={t("close")} open={open} triggerRef={trigger} onClose={() => setOpen(false)}>
+    <Dialog id={id} title={form("cancellationReason")} closeLabel={t("close")} open={open} triggerRef={trigger} onClose={() => setOpen(false)}>
       <p className="mb-3 text-lg wrap-anywhere">{projectName}</p>
       <p className="whitespace-pre-wrap wrap-anywhere">{reason}</p>
-    </ProjectDialog>
+    </Dialog>
   </>;
 }
