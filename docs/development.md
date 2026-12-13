@@ -372,7 +372,7 @@ These operations affect RLS immediately, even when the user retains a valid JWT.
 
 Restart the application after completing `.env.local`. Open `/admin/login` to sign in with email and password. Successful owner sign-in returns to Overview (`/`); an already-authorized visitor to the login page also returns there. On desktop, use the account icon outside the sidebar to open the sign-out disclosure. On mobile, open the main navigation menu to sign out; the sphere in its top bar only indicates an active administrator session. Successful sign-out returns to the public Overview. A direct request to `/admin` checks authorization and redirects an authorized owner to Overview. The owner's local account has already been created and authorized manually; a future remote project will require its own account and authorization. Phase 2's temporary test users were removed.
 
-These routes describe the existing authentication flow. The intended administration experience is editing on the same board with authorized controls; the related navigation, session-refresh coverage and CRUD remain pending design and implementation.
+The owner edits projects and tasks in the shared catalog and board. The proxy handles session refresh, while each managed read and write verifies authorization independently. See the [session verification steps](validation.md#session-renewal).
 
 ## Remote project
 

@@ -7,7 +7,7 @@ Use the [development guide](development.md) for setup and the [product record](p
 | Check | Prerequisites and scope |
 | --- | --- |
 | npm run lint; npm run typecheck; npm test; npm run build | Locked dependencies. No database required. The build retrieves fonts. |
-| supabase test db --local | Fresh disposable database only. Fixed identities and temporary authorization are approved for disposable CI, not a populated owner instance. |
+| supabase test db --local | Fresh disposable database only. The suite aborts before fixture setup if users or projects exist. Fixed identities and temporary authorization are approved for disposable CI, not a populated owner instance. |
 | tests/project-content-db.sql, tests/project-management-db.sql, tests/task-comments-db.sql | Inspect first. Use local psql with ON_ERROR_STOP and an existing administrator; fixtures roll back. Not part of npm test or the disposable pgTAP command. |
 | npm run test:public | Production build, loopback server and local Supabase. Report skips: the empty catalog and administrator-dependent checks have different prerequisites. |
 | npm run test:images; node --test tests/task-browser.ts; node --test tests/task-comments-browser.ts | Run individually with a configured local owner, isolated Chromium and local production server. These suites are not run by the default CI job. |
@@ -23,8 +23,8 @@ With an authorized local account, compare direct visits to Overview and Projects
 
 ## Local review on 2026-12-13
 
-- Lint, type checking, 109 unit tests and the configured production build passed. The offline Dependabot policy passed in an isolated container with Bash and jq. Git Bash alone lacked jq. npm reports peer ranges incompatible with ESLint 10 in the Next.js lint stack. Dependency versions were unchanged.
-- Local database lint and the three rollback SQL suites passed. Direct reason reads were denied. Reopened projects retained owner access without returning the reason publicly through the API, HTML or RSC. HTTP checks passed 34 cases and skipped the empty catalog on the populated database. The disposable pgTAP suite was not run here.
+- Lint, type checking, 109 unit tests and the configured production build passed. The offline Dependabot policy passed in an isolated container with Bash and jq. Git Bash alone lacked jq. npm reports peer ranges incompatible with ESLint 10 in the Next.js lint stack. An in-memory TSX sample triggered import/no-anonymous-default-export, jsx-a11y/alt-text and react/jsx-key with the installed configuration. This checks representative rules only. Dependency versions were unchanged.
+- Local database lint and the three rollback SQL suites passed. Direct reason reads were denied. Reopened projects retained owner access without returning the reason publicly through the API, HTML or RSC. HTTP checks passed 34 cases and skipped the empty catalog on the populated database. The read-only pgTAP precondition rejected the populated database as expected. The full suite requires an empty, separately authorized instance.
 - Isolated Edge runs passed for tasks, comments and project images, including keyboard focus, a long dialog title at 320 by 480 and linked validation errors. Chrome checked Overview, catalog, board, login and missing project with reduced motion at 320 by 640 (es), 768 by 1024 (ca) and 1440 by 900 (en). Each page had one h1 and no horizontal document overflow. Selected screenshots were reviewed during loading and after rendering. This sample does not cover every locale at every width or assistive technology.
 - Successful live token rotation, administrator revocation and production HTTPS remain separate checks.
 
