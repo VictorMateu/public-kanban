@@ -547,7 +547,7 @@ test("owner manages tasks with the dialog, keyboard, pointer and touch", { timeo
     const visibleTask = randomUUID();
     for (let i = 0; i < 15; i += 1) {
       assert.equal((await admin.rpc("mutate_task", { p_operation: "create", p_project: projectId,
-        p_task: i === 0 ? visibleTask : randomUUID(), p_column: review.id, p_title: "Review task " + i,
+        p_task: i === 0 ? visibleTask : randomUUID(), p_column: review.id, p_title: i === 0 ? "W".repeat(200) : "Review task " + i,
         p_description: "Review task details " + i, p_hidden: i !== 0 })).data, "ok");
     }
     await send("Page.navigate", { url: origin.origin + pathname });
@@ -618,6 +618,16 @@ test("owner manages tasks with the dialog, keyboard, pointer and touch", { timeo
       return exists(dialog);
     }, "public task detail opens after hydration");
     assert.equal(await evaluate("document.querySelector('dialog:modal').textContent.includes('Review task details 0')"), true);
+    await setViewport(320, 480, true);
+    await waitFor(async () => await evaluate(`(() => {
+      const dialog = document.querySelector("dialog:modal");
+      const body = dialog.querySelector(".project-dialog-body");
+      const title = dialog.querySelector("h2");
+      return innerWidth === 320 && dialog.scrollWidth === dialog.clientWidth &&
+        body.clientHeight > 90 && title.scrollHeight > title.clientHeight &&
+        dialog.querySelector("footer button").getBoundingClientRect().bottom <= innerHeight;
+    })()`) === true, "long title leaves room for detail and close controls");
+    await setViewport(390, 844, true);
     assert.equal(await evaluate("document.querySelectorAll('[data-open-task]').length"), 1);
     assert.equal(await exists("[data-task-drag], [data-new-task], [data-edit-task], [data-archive-task]"), false);
     await press("Escape", 27);

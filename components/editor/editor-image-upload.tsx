@@ -84,11 +84,12 @@ export function EditorImageUpload({ projectId, taskId, commentId, imageStaging, 
       <div className="flex flex-wrap justify-end gap-3"><button type="button" onClick={() => void upload()} disabled={disabled || busy} className="project-secondary-action">{t(busy ? "uploading" : imageStaging ? "stageImage" : "insertImage")}</button>
         {selectedName && <button type="button" disabled={disabled || busy} className="project-secondary-action" onClick={() => {
           if (fileInput.current) fileInput.current.value = "";
+          fileInput.current?.focus();
           setSelectedName(null); setError(null);
           onSelectionChange(null);
         }}>{t("clearImageSelection")}</button>}
       </div>
-      <p role="status" className="text-sm">{busy ? t("uploading") : selectedName ? t("imageSelected", { name: selectedName }) : inserted ? t(imageStaging ? "imageStaged" : "imageUploaded") : t(imageStaging ? "stagedImages" : "saveImages")}</p>
+      <p role="status" className="text-sm wrap-anywhere">{busy ? t("uploading") : selectedName ? t("imageSelected", { name: selectedName }) : inserted ? t(imageStaging ? "imageStaged" : "imageUploaded") : t(imageStaging ? "stagedImages" : "saveImages")}</p>
       {error && <p id={id + "-error"} role="alert">{t(error)}</p>}
     </div>
   </>;

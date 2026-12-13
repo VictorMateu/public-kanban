@@ -55,7 +55,7 @@ export function TaskCommentForm({ projectId, taskId, commentId, comment, pending
         {isPublic && <p id={visibilityHelpId} className="basis-full text-sm">{t("publicHelp")}</p>}
       </>}
     />
-    {body.selection && <p className="text-sm">{t("imagePending")}</p>}
+    {body.selection && <p role="status" className="text-sm">{t("imagePending")}</p>}
     <div className="flex flex-wrap items-center justify-end gap-2">
       <span className="me-auto text-sm text-foreground/80">{t("shortcut")}</span>
       {onCancel && <button type="button" className="project-secondary-action" disabled={busy} onClick={onCancel}>{t("cancel")}</button>}

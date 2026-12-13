@@ -356,6 +356,12 @@ test("browser image persistence across creation, reload, editing and visibility"
       const selectStatus = async (status: string) => {
         await evaluate('function(status) { const select=document.querySelector("#project-status"); select.value=status; select.dispatchEvent(new Event("change",{bubbles:true})); }', [status]);
       };
+      await fill("#repository-url", "http://example.com/insecure");
+      await submit();
+      await waitFor(() => truth('Boolean(document.querySelector(\"#repository-url[aria-invalid=true][aria-describedby~=repository_url-error]\") && document.getElementById("repository_url-error"))'), "repository validation links the error to the field");
+      await evaluate('document.querySelector("#repository-url").select()');
+      await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Backspace", windowsVirtualKeyCode: 8 });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Backspace", windowsVirtualKeyCode: 8 });
       await selectStatus("cancelled");
       await waitFor(() => truth('Boolean(document.querySelector("textarea[name=cancellation_reason]"))'), "cancellation reason appears");
       await submit();

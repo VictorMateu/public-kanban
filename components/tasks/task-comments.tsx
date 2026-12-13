@@ -66,6 +66,7 @@ export function TaskComments({ taskId, preview = false, management, onCountChang
 
   async function loadOlder() {
     if (!page?.next || loadingOlder) return;
+    heading.current?.focus();
     setOlderFailed(false);
     setLoadingOlder(true);
     try {
@@ -119,7 +120,7 @@ export function TaskComments({ taskId, preview = false, management, onCountChang
       <h3 ref={heading} id={headingId} tabIndex={-1} className="text-2xl">{t("history")}</h3>
       {loadFailed ? <div>
         <p role="alert">{t("loadFailed")}</p>
-        <button type="button" className="project-secondary-action mt-2" onClick={reload}>{t("retry")}</button>
+        <button type="button" className="project-secondary-action mt-2" onClick={() => { heading.current?.focus(); reload(); }}>{t("retry")}</button>
       </div> : !page ? <p role="status">{t("loading")}</p> : <>
         {page.next && <button type="button" className="project-secondary-action"
           disabled={loadingOlder || pending || uploading || Boolean(editor || confirmDelete)} onClick={() => void loadOlder()}>

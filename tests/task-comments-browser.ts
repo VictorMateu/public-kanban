@@ -112,7 +112,7 @@ test("the task dialog manages rich comments and public image access", { timeout:
     await waitFor(async () => (await text()).includes("Comments could not be loaded"), "comment loading error");
     await click(section + " section [role=alert] + button");
     await waitFor(async () => (await text()).includes("There are no comments yet"), "comments reload after retry");
-    assert.match(await text(), /There are no comments yet/u);
+    assert.equal(await exists(section + " h3:focus"), true, "retry keeps focus in the history");
     await has(textbox);
     assert.equal(await exists(submit + ":disabled"), true, "empty comments cannot be posted");
     const visibility = section + " [role=switch]";
@@ -281,6 +281,7 @@ test("the task dialog manages rich comments and public image access", { timeout:
     assert.equal(await evaluate(`document.querySelectorAll('${section} li').length`), 20);
     await click(section + " section > button");
     await waitFor(async () => await evaluate(`document.querySelectorAll('${section} li').length`) === 21, "load earlier archived comments");
+    assert.equal(await exists(section + " h3:focus"), true, "focus survives removal of the earlier comments button");
   } finally {
     await browser?.close();
     const assets = await admin.from("project_assets").select("id, object_path").eq("project_id", projectId);
