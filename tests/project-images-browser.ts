@@ -197,6 +197,13 @@ test("browser image persistence across creation, reload, editing and visibility"
       await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Home", code: "Home", windowsVirtualKeyCode: 36, modifiers: 2 });
       await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Home", code: "Home", windowsVirtualKeyCode: 36, modifiers: 2 });
       await send("Input.insertText", { text: "Text added after the image upload. " });
+      await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Home", code: "Home", windowsVirtualKeyCode: 36, modifiers: 10 });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Home", code: "Home", windowsVirtualKeyCode: 36, modifiers: 10 });
+      await click('dialog:modal button[aria-label="Add link"]');
+      await fill('dialog:modal .editor-shell input[type=url]', "https://example.com/fixture");
+      await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+      await waitFor(() => truth(`Boolean(document.querySelector('dialog:modal [contenteditable=true] a[href="https://example.com/fixture"]'))`), "Enter links the selection without submitting the form");
       await submit();
       const project = await saved(slug, 3);
       assert.notEqual(project.updated_at, beforeEdit.updated_at);

@@ -54,6 +54,13 @@ export function RichTextEditor({ label, initial, disabled, projectId, taskId, co
     link: current?.isActive("link") ?? false,
     undo: current?.can().undo() ?? false, redo: current?.can().redo() ?? false,
   }) });
+  function applyLink() {
+    const parsed = safeLinkSchema.safeParse(link);
+    if (!parsed.success) { setLinkInvalid(true); return; }
+    editor?.chain().focus().extendMarkRange("link").setLink({ href: parsed.data }).run();
+    setLinkOpen(false);
+  }
+
   const button = "project-secondary-action";
   const compact = Boolean(attachmentActions);
   const toggles = editor && active ? [
@@ -89,13 +96,13 @@ export function RichTextEditor({ label, initial, disabled, projectId, taskId, co
             </div>
           </div>
           {linkOpen && <div id={id + "-link"} className="flex flex-wrap items-end justify-end gap-2 border-b border-border/15 bg-surface-warm/35 p-4">
-            <label className="min-w-0 basis-full sm:grow sm:basis-auto" htmlFor={id + "-url"}>{t("linkUrl")}<input autoFocus id={id + "-url"} type="url" value={link} maxLength={2048} aria-invalid={linkInvalid} className="mt-1 block min-h-11 w-full rounded-xl border border-border/35 bg-surface px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" onChange={(event) => setLink(event.target.value)} /></label>
-            <button type="button" className={button} onClick={() => {
-              const parsed = safeLinkSchema.safeParse(link);
-              if (!parsed.success) { setLinkInvalid(true); return; }
-              editor?.chain().focus().extendMarkRange("link").setLink({ href: parsed.data }).run();
-              setLinkOpen(false);
-            }}>{t("applyLink")}</button>
+            <label className="min-w-0 basis-full sm:grow sm:basis-auto" htmlFor={id + "-url"}>{t("linkUrl")}<input autoFocus id={id + "-url"} type="url" value={link} maxLength={2048} aria-invalid={linkInvalid} className="mt-1 block min-h-11 w-full rounded-xl border border-border/35 bg-surface px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" onChange={(event) => setLink(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                if (!event.repeat) applyLink();
+              }} /></label>
+            <button type="button" className={button} onClick={applyLink}>{t("applyLink")}</button>
             <button type="button" className={button} onClick={() => { setLinkOpen(false); editor?.commands.focus(); }}>{t("cancel")}</button>
             {linkInvalid && <p role="alert" className="w-full">{t("invalidLink")}</p>}
           </div>}
