@@ -13,7 +13,20 @@ import { projectStatusSchema, publicProjectSummarySchema, projectSummarySchema, 
 type ProjectRow = Database["public"]["Tables"]["projects"]["Row"];
 export type Project = Omit<ProjectRow, "status"> & { status: ProjectStatus };
 export type ListedProject = ProjectSummary & { cover: { assetId: string; alt: string } | null };
-const readProject = (project: ProjectRow): Project => ({ ...project, status: projectStatusSchema.parse(project.status) });
+const projectFields = "id, slug, name, description, is_published, position, created_at, updated_at, description_content, objectives_content, repository_url, status, is_hidden";
+
+async function readProject(client: SupabaseClient<Database>, project: Omit<ProjectRow, "cancellation_reason">, owner: boolean): Promise<Project> {
+  const status = projectStatusSchema.parse(project.status);
+  let reason = null;
+  if (owner || status === "cancelled") {
+    // Never populate an edit form with a reason from a different version.
+    const { data, error } = await client.rpc("project_cancellation_reasons", { project_ids: [project.id] })
+      .eq("updated_at", project.updated_at).single();
+    if (error) throw new Error("Unable to read the project cancellation reason.", { cause: error });
+    reason = data.cancellation_reason;
+  }
+  return { ...project, status, cancellation_reason: reason };
+}
 
 function descriptionCover(content: unknown): ListedProject["cover"] {
   if (content === null) return null;
@@ -52,10 +65,11 @@ export async function listPublishedProjects(): Promise<ListedProject[]> {
 }
 
 export async function getPublishedProjectBySlug(slug: string): Promise<Project | null> {
-  const { data, error } = await createPublicSupabaseClient()
-    .from("projects").select("*").eq("is_published", true).eq("is_hidden", false).eq("slug", slug).maybeSingle();
+  const client = createPublicSupabaseClient();
+  const { data, error } = await client
+    .from("projects").select(projectFields).eq("is_published", true).eq("is_hidden", false).eq("slug", slug).maybeSingle();
   if (error) throw new Error("Unable to query the project.", { cause: error });
-  return data ? readProject(data) : null;
+  return data ? readProject(client, data, false) : null;
 }
 
 export async function findProjectRoute(slug: string, session?: SupabaseClient<Database>): Promise<"found" | "missing" | "unavailable"> {
@@ -92,15 +106,18 @@ export async function listManagedProjects(): Promise<ListedProject[]> {
 export async function listCancellationReasons(projectIds: string[], administrator: boolean): Promise<Map<string, string>> {
   if (projectIds.length === 0) return new Map();
   const client = administrator ? await requireRenderAdminClient() : createPublicSupabaseClient();
-  const query = client.from("projects").select("id, cancellation_reason").eq("status", "cancelled").in("id", projectIds);
-  const { data, error } = await (administrator ? query : query.eq("is_published", true).eq("is_hidden", false));
-  if (error) throw new Error("Unable to query project cancellation reasons.", { cause: error });
-  return new Map(data.flatMap(({ id, cancellation_reason }) => cancellation_reason ? [[id, cancellation_reason]] : []));
+  const reasons = new Map<string, string>();
+  for (let offset = 0; offset < projectIds.length; offset += 100) {
+    const { data, error } = await client.rpc("project_cancellation_reasons", { project_ids: projectIds.slice(offset, offset + 100) });
+    if (error) throw new Error("Unable to query project cancellation reasons.", { cause: error });
+    for (const row of data) if (row.cancellation_reason) reasons.set(row.id, row.cancellation_reason);
+  }
+  return reasons;
 }
 
 export async function getManagedProjectBySlug(slug: string): Promise<Project | null> {
   const client = await requireRenderAdminClient();
-  const { data, error } = await client.from("projects").select("*").eq("slug", slug).maybeSingle();
+  const { data, error } = await client.from("projects").select(projectFields).eq("slug", slug).maybeSingle();
   if (error) throw new Error("Unable to query the managed project.", { cause: error });
-  return data ? readProject(data) : null;
+  return data ? readProject(client, data, true) : null;
 }

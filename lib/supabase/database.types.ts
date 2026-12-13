@@ -327,6 +327,16 @@ export type Database = {
                 };
                 Returns: string;
             };
+            "project_cancellation_reasons": {
+                Args: {
+                    "project_ids": string[];
+                };
+                Returns: {
+                    "cancellation_reason": string | null;
+                    "id": string;
+                    "updated_at": string;
+                }[];
+            };
         };
         Enums: {
             [_ in never]: never;

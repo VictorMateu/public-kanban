@@ -147,7 +147,7 @@ test("rich project HTTP paths enforce image visibility without creating users", 
       assert.equal((await admin.from("projects").select("id").eq("id", draftProjectId)).data?.length, 0);
       const prepared = await invoke("saveProjectDraft", draftFields);
       assert.ok((await prepared.text()).includes('"success":true'));
-      const draft = await admin.from("projects").select("*").eq("id", draftProjectId).single();
+      const draft = await admin.from("projects").select("id, updated_at, is_published").eq("id", draftProjectId).single();
       assert.ok(draft.data); assert.equal(draft.data.is_published, false);
       assert.equal((await fetch(origin.origin + "/projects/" + draftFields.slug)).status, 404);
       const starterTasks = () => admin.from("tasks").select("id, title, description, description_content, is_hidden, is_system")
@@ -191,7 +191,7 @@ test("rich project HTTP paths enforce image visibility without creating users", 
       assert.ok((await denied.text()).includes('"unauthorized"'));
       assert.equal((await admin.from("projects").select("id").eq("slug", actionSlug)).data?.length, 0);
       const createdResponse = await invoke("saveProject", fields);
-      const created = await admin.from("projects").select("*").eq("slug", actionSlug).single();
+      const created = await admin.from("projects").select("id, updated_at, is_published, position").eq("slug", actionSlug).single();
       actionProjectId = created.data?.id ?? null;
       assert.equal(created.error, null); assert.ok(created.data);
       assert.equal(createdResponse.status, 200);
@@ -210,7 +210,7 @@ test("rich project HTTP paths enforce image visibility without creating users", 
       const updatedResponse = await invoke("saveProject", { ...base, slug: changedSlug, name: "Updated action fixture" });
       assert.equal(updatedResponse.status, 200);
       assert.ok(updatedResponse.headers.get("x-action-redirect")?.includes("/projects/" + changedSlug));
-      const updated = await admin.from("projects").select("*").eq("id", original.id).single();
+      const updated = await admin.from("projects").select("slug, is_published, updated_at").eq("id", original.id).single();
       assert.equal(updated.error, null); assert.ok(updated.data);
       assert.equal(updated.data.slug, changedSlug); assert.equal(updated.data.is_published, false);
       const stale = await invoke("saveProject", { ...base, name: "Stale overwrite" });
@@ -228,8 +228,10 @@ test("rich project HTTP paths enforce image visibility without creating users", 
         const currentRow = await admin.from("projects").select("updated_at").eq("id", original.id).single(); assert.ok(currentRow.data);
         const result = await invoke("saveProject", { ...base, slug: changedSlug, updated_at: currentRow.data.updated_at, status, cancellation_reason: "Changed priorities", is_hidden: "true", is_published: "true" });
         assert.ok(result.headers.get("x-action-redirect"));
-        const savedRow = await admin.from("projects").select("status,cancellation_reason,is_hidden,is_published,updated_at").eq("id", original.id).single(); assert.ok(savedRow.data);
-        assert.equal(savedRow.data.status, status); assert.equal(savedRow.data.cancellation_reason, "Changed priorities");
+        const savedRow = await admin.from("projects").select("status,is_hidden,is_published,updated_at").eq("id", original.id).single(); assert.ok(savedRow.data);
+        assert.equal(savedRow.data.status, status);
+        assert.equal((await admin.rpc("project_cancellation_reasons", { project_ids: [original.id] }).single()).data?.cancellation_reason, "Changed priorities");
+        assert.deepEqual((await publicClient.rpc("project_cancellation_reasons", { project_ids: [original.id] })).data, []);
         assert.equal(savedRow.data.is_hidden, true); assert.equal(savedRow.data.is_published, true);
         const invalidReason = await invoke("saveProject", { ...base, slug: changedSlug, updated_at: savedRow.data.updated_at, status: "cancelled", cancellation_reason: " " });
         assert.ok((await invalidReason.text()).includes('"cancellation_reason":"required"'));
@@ -238,9 +240,26 @@ test("rich project HTTP paths enforce image visibility without creating users", 
         assert.equal((await admin.from("projects").select("updated_at").eq("id", original.id).single()).data?.updated_at, savedRow.data.updated_at);
       }
       const cancelled = await admin.from("projects").select("updated_at").eq("id", original.id).single(); assert.ok(cancelled.data);
-      await invoke("saveProject", { ...base, slug: changedSlug, updated_at: cancelled.data.updated_at, status: "development", cancellation_reason: "Changed priorities" });
-      const reopened = await admin.from("projects").select("status,cancellation_reason").eq("id", original.id).single();
-      assert.equal(reopened.data?.status, "development"); assert.equal(reopened.data.cancellation_reason, "Changed priorities");
+      const reason = "Changed priorities " + original.id;
+      const visible = { ...base, slug: changedSlug, is_published: "true", is_hidden: "false", cancellation_reason: reason };
+      await invoke("saveProject", { ...visible, updated_at: cancelled.data.updated_at, status: "cancelled" });
+      const ids = { project_ids: [original.id] };
+      const publicReason = await publicClient.rpc("project_cancellation_reasons", ids).single();
+      assert.equal(publicReason.data?.cancellation_reason, reason);
+      await invoke("saveProject", { ...visible, updated_at: publicReason.data.updated_at, status: "development" });
+      assert.equal((await publicClient.from("projects").select("status").eq("id", original.id).single()).data?.status, "development");
+      assert.equal((await admin.rpc("project_cancellation_reasons", ids).single()).data?.cancellation_reason, reason);
+      assert.deepEqual((await publicClient.rpc("project_cancellation_reasons", ids)).data, []);
+      for (const client of [publicClient, admin]) {
+        assert.equal((await client.from("projects").select("cancellation_reason").eq("id", original.id)).error?.code, "42501");
+      }
+      for (const path of ["/projects", "/projects/" + changedSlug]) {
+        for (const headers of [new Headers(), new Headers({ RSC: "1" })]) {
+          const response = await fetch(origin.origin + path, { headers });
+          assert.equal(response.status, 200);
+          assert.ok(!(await response.text()).includes(reason));
+        }
+      }
     });
     await context.test("upload endpoint authorizes, rejects hostile files and normalizes actual image bytes", async () => {
       const send = async (bytes: Buffer, type: string, options: { authenticated?: boolean; source?: string; project?: string } = {}) => {
@@ -314,7 +333,7 @@ test("rich project HTTP paths enforce image visibility without creating users", 
           assert.equal(summary.description, excerpt);
         }
         const accessible = published && !hidden;
-        const directProject = await publicClient.from("projects").select("*").eq("id", id);
+        const directProject = await publicClient.from("projects").select("id, slug").eq("id", id);
         const columns = await publicClient.from("columns").select("*").eq("project_id", id);
         const tasks = await publicClient.from("tasks").select("*").eq("project_id", id);
         const assets = await publicClient.from("project_assets").select("*").eq("id", assetId);

@@ -51,7 +51,7 @@ SELECT 'project-images', id::TEXT || '/' || asset_id::TEXT || '.webp' FROM lifec
 DO $$
 DECLARE fixture UUID; next_status TEXT; blank_reason TEXT;
 BEGIN
-  SELECT id INTO fixture FROM lifecycle_fixtures LIMIT 1;
+  SELECT id INTO fixture FROM lifecycle_fixtures WHERE published AND NOT hidden;
   BEGIN
     UPDATE public.tasks SET tags = ARRAY['1','2','3','4','5','6'] WHERE project_id = fixture;
     RAISE EXCEPTION 'Oversized tag list accepted';
@@ -92,6 +92,8 @@ SET LOCAL ROLE anon;
 SELECT set_config('storage.operation','storage.object.get_authenticated',TRUE);
 DO $$
 BEGIN
+  PERFORM pg_temp.assert_true(NOT has_column_privilege('public.projects', 'cancellation_reason', 'SELECT'), 'No direct anonymous reason access');
+  PERFORM pg_temp.assert_true(NOT EXISTS (SELECT FROM public.project_cancellation_reasons(ARRAY(SELECT id FROM lifecycle_fixtures))), 'Reopened reasons stay private');
   PERFORM pg_temp.assert_true((SELECT count(*) = 2 FROM public.list_project_summaries() WHERE id IN (SELECT id FROM lifecycle_fixtures)), 'Both published cards are listed');
   PERFORM pg_temp.assert_true((SELECT bool_and(slug IS NULL AND description = repeat(chr(127793),240) AND is_published) FROM public.list_project_summaries() WHERE is_hidden AND id IN (SELECT id FROM lifecycle_fixtures)), 'Hidden summaries contain a 240-character excerpt without a slug');
   PERFORM pg_temp.assert_true((SELECT count(*) = 1 FROM public.projects WHERE id IN (SELECT id FROM lifecycle_fixtures)), 'Only published nonhidden full projects are public');
@@ -109,6 +111,8 @@ SELECT set_config('request.jwt.claim.sub',gen_random_uuid()::TEXT,TRUE);
 DO $$
 BEGIN
   PERFORM pg_temp.assert_true(NOT public.is_admin(), 'Unassigned identity is not an administrator');
+  PERFORM pg_temp.assert_true(NOT has_column_privilege('public.projects', 'cancellation_reason', 'SELECT'), 'No direct authenticated reason access');
+  PERFORM pg_temp.assert_true(NOT EXISTS (SELECT FROM public.project_cancellation_reasons(ARRAY(SELECT id FROM lifecycle_fixtures))), 'Nonowners cannot see retained reasons');
   PERFORM pg_temp.assert_true((SELECT count(*) = 1 FROM public.projects WHERE id IN (SELECT id FROM lifecycle_fixtures)), 'Nonowner identity cannot bypass hidden access');
   PERFORM pg_temp.assert_true((SELECT count(*) = 2 FROM public.list_project_summaries() WHERE id IN (SELECT id FROM lifecycle_fixtures)), 'Nonowner sees only public summaries');
   BEGIN
@@ -125,6 +129,7 @@ BEGIN
   PERFORM pg_temp.assert_true((SELECT count(*) = 4 FROM public.projects WHERE id IN (SELECT id FROM lifecycle_fixtures)), 'Owner sees every visibility combination');
   PERFORM pg_temp.assert_true((SELECT count(*) = 4 FROM storage.objects WHERE name IN (SELECT id::TEXT || '/' || asset_id::TEXT || '.webp' FROM lifecycle_fixtures)), 'Owner can preview hidden and draft images');
   UPDATE public.projects SET status = 'cancelled', cancellation_reason = 'Owner cancellation' WHERE id IN (SELECT id FROM lifecycle_fixtures);
+  PERFORM pg_temp.assert_true((SELECT COUNT(*) = 4 FROM public.project_cancellation_reasons(ARRAY(SELECT id FROM lifecycle_fixtures)) WHERE cancellation_reason = 'Owner cancellation'), 'Owner reads all cancelled reasons');
   BEGIN
     DELETE FROM public.projects WHERE id IN (SELECT id FROM lifecycle_fixtures);
     RAISE EXCEPTION 'Owner project DELETE unexpectedly allowed';
@@ -133,6 +138,15 @@ BEGIN
 END;
 $$;
 RESET ROLE;
+
+SET LOCAL ROLE anon;
+SELECT set_config('request.jwt.claim.sub', '', TRUE);
+SELECT pg_temp.assert_true(
+  (SELECT ARRAY_AGG(id) FROM public.project_cancellation_reasons(ARRAY(SELECT id FROM lifecycle_fixtures)))
+    = ARRAY(SELECT id FROM lifecycle_fixtures WHERE published AND NOT hidden),
+  'Only public visible cancellations have a public reason');
+RESET ROLE;
+SELECT set_config('request.jwt.claim.sub', current_setting('test.lifecycle_admin'), TRUE);
 
 SET LOCAL ROLE authenticated;
 DO $$

@@ -86,8 +86,11 @@ test("browser image persistence across creation, reload, editing and visibility"
       await click('dialog:modal button[type=submit]');
     };
     const getProject = async (projectSlug = slug) => {
-      const result = await admin.from("projects").select("*").eq("slug", projectSlug).single();
-      assert.equal(result.error, null); assert.ok(result.data); return result.data;
+      const result = await admin.from("projects").select("id, slug, updated_at, description, description_content, objectives_content, is_published, status, is_hidden").eq("slug", projectSlug).single();
+      assert.equal(result.error, null); assert.ok(result.data);
+      const reason = await admin.rpc("project_cancellation_reasons", { project_ids: [result.data.id] }).single();
+      assert.equal(reason.error, null); assert.ok(reason.data);
+      return { ...result.data, cancellation_reason: reason.data.cancellation_reason };
     };
     const assetsFor = async (id: string) => {
       const result = await admin.from("project_assets").select("*").eq("project_id", id);
