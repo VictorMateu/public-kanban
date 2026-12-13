@@ -9,7 +9,7 @@ A public Kanban for exploring my projects, their progress and supporting informa
 - The owner manages projects, tasks, tags, comments and images in the same views. Tasks support drag and drop, keyboard reordering and archiving.
 - English, Spanish and Catalan share the same URLs. Language selection does not translate project content.
 
-The owner accepted the local project-management increment and board presentation. Some visual treatments, image cleanup policy and production HTTPS verification remain open. See [product status](docs/product.md#implementation-and-acceptance-status).
+The owner accepted the local project-management increment and board presentation. Some visual treatments, image cleanup policy and production session renewal verification remain open. See [product status](docs/product.md#implementation-and-acceptance-status).
 
 ## Architecture
 

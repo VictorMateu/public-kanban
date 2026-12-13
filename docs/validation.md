@@ -35,6 +35,22 @@ A one-off HTTP harness used two independent password sessions for one temporary 
 
 The disposable containers, volumes, network and test copy were removed. The original local application still served Projects. This was loopback HTTP with cookie headers handled by the test harness. Browser cookie transport over production HTTPS remains unverified.
 
+### Scale and release review on 2026-12-13
+
+The production build at bc16ecc used an empty local Supabase instance with no users. Each sample had as many published projects as visible tasks on one board. Timings are median loopback HTTP reads of the full response after one warm-up and three measured requests. Sizes are decoded HTML, including the RSC payload. Browser rendering and asset downloads are excluded.
+
+| Projects and tasks | Overview | Catalog | Catalog bytes | Board | Tasks returned |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 24 | 33 ms | 36 ms | 141,588 | 29 ms | 24 |
+| 250 | 30 ms | 85 ms | 1,031,472 | 35 ms | 250 |
+| 1,001 | 41 ms | 237 ms | 3,998,681 | 56 ms | 1,000 |
+
+All project IDs appeared in the catalog at each size, including tied positions. Database pagination does not bound HTML size. The active board still has the documented 1,000-row cap. In separate batches of six concurrent requests, 24 WebP files of 157,938 bytes each took a median 268 ms per full batch after warm-up. These synthetic fixtures measure local transfer and query costs only. The disposable instance and test copy were removed.
+
+After syncing with origin/main, a clean script-disabled install retained peer warnings. In-memory TSX probes exercised the 22 diagnostic rules and two JSX usage rules enabled from the three affected plugins under ESLint 10.16.0. The checks passed without suppressions. The full npm audit reported zero advisories.
+
+Anonymous production HTTPS requests returned 200 for Overview, Projects and login with HSTS and no-store. The admin route redirected to login with 307. Chrome confirmed the secure login form. These checks cover the already deployed version only. The release for c9026c3 stopped before deployment when the migration-history request returned HTTP 401. Successful production session renewal remains unverified.
+
 ### Local read baseline
 
 One warm-up and 15 measured iterations against local Supabase timed SDK requests and counted decoded body bytes, excluding headers and page rendering. Overview with three visible projects and two tasks made eight parallel requests (292 bytes, median 12.73 ms, range 9.10 to 18.85 ms). The catalog with four published projects including one hidden made two sequential requests (1,639 bytes, median 10.32 ms, range 7.46 to 15.87 ms). Description content accounted for 403 bytes against 72 bytes of previews. This small sample does not establish production latency or justify a new aggregation or cover API.

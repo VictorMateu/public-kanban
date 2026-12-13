@@ -8,7 +8,7 @@
 
 Use `package.json` for direct versions and overrides and `package-lock.json` for the resolved tree. Install with `npm ci`. Only use `npm install` for confirmed dependency changes.
 
-ESLint 10.15.0 runs the configured checks, but the import, React and JSX accessibility plugins installed through eslint-config-next 16.4.6 declare peer support through ESLint 9. Consequently `npm ls eslint --all` reports invalid peers. Review these packages together before changing versions.
+ESLint 10.16.0 runs the configured checks, but the import, React and JSX accessibility plugins installed through eslint-config-next 16.5.1 declare peer support through ESLint 9. Consequently `npm ls eslint --all` reports invalid peers. Review these packages together before changing versions.
 
 ## Application commands
 
@@ -107,7 +107,7 @@ When reviewing parser/ESLint dependency updates, check whether a stable upstream
 | Tool | Reviewed version | Commit or archive SHA-256 |
 | --- | --- | --- |
 | actions/checkout | 7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
-| actions/setup-node | 7.1.0 | `949feb2413d6458794dcd2491c4babbbce0c15c1` |
+| actions/setup-node | 7.2.0 | `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` |
 | github/codeql-action | 4.39.3 | `33d7b85da1a04171e211befe2c739303b9a4c066` |
 | actions/dependency-review-action | 5.0.0 | `a1d282b36b6f3519aa1f3fc636f609c47dddb294` |
 | Supabase Linux amd64 archive | 2.122.0 | `59ed066847b98d7461c60e9109d40cab6b9756177ce06ebb05b51338519f5136` |
@@ -415,8 +415,9 @@ explicit Vercel API deployment for the validated SHA. Do not add a separate
 Vercel deploy hook or point preview deployments at production Supabase.
 The `project-garden` Hobby project is already linked to the repository,
 with `main` as its production branch, automatic Git deployments disabled,
-and Node.js 24.x functions in Dublin. The deployment workflow remains
-disabled until explicitly enabled through the repository variable.
+and Node.js 24.x functions in Dublin. The repository variable was enabled at the December 13 review.
+Check it before planning a release. A failed migration-history request
+blocks deployment and does not establish whether migrations are pending.
 
 Configure GitHub Actions as follows. Restrict both environments to the
 protected `main` branch only; do not put production secrets at repository or
