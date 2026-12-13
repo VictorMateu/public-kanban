@@ -26,7 +26,14 @@ With an authorized local account, compare direct visits to Overview and Projects
 - Lint, type checking, 109 unit tests and the configured production build passed. The offline Dependabot policy passed in an isolated container with Bash and jq. Git Bash alone lacked jq. npm reports peer ranges incompatible with ESLint 10 in the Next.js lint stack. An in-memory TSX sample triggered import/no-anonymous-default-export, jsx-a11y/alt-text and react/jsx-key with the installed configuration. This checks representative rules only. Dependency versions were unchanged.
 - Local database lint and the three rollback SQL suites passed. Direct reason reads were denied. Reopened projects retained owner access without returning the reason publicly through the API, HTML or RSC. HTTP checks passed 34 cases and skipped the empty catalog on the populated database. The read-only pgTAP precondition rejected the populated database as expected. The full suite requires an empty, separately authorized instance.
 - Isolated Edge runs passed for tasks, comments and project images, including keyboard focus, a long dialog title at 320 by 480 and linked validation errors. Chrome checked Overview, catalog, board, login and missing project with reduced motion at 320 by 640 (es), 768 by 1024 (ca) and 1440 by 900 (en). Each page had one h1 and no horizontal document overflow. Selected screenshots were reviewed during loading and after rendering. This sample does not cover every locale at every width or assistive technology.
-- Successful live token rotation, administrator revocation and production HTTPS remain separate checks.
+
+### Disposable local verification at bfe5097
+
+The owner separately authorized a disposable Supabase instance for this run. Its 14 migrations applied on an empty database. Database lint passed and all 62 pgTAP assertions passed. The transaction left no users, administrator or projects. A separate production build and the public and localization HTTP suites targeted the isolated instance. Only the test copy's Docker container name changed. All 25 checks passed, including the empty catalog.
+
+A one-off HTTP harness used two independent password sessions for one temporary Auth account. A 20-second token lifetime failed to preserve owner controls after expiry. This is shorter than the installed Auth client's 90-second refresh margin. The exact cause was not isolated. With 150-second tokens, both Overview and Projects showed owner controls before expiry, returned fresh Secure cookies with private no-store responses after expiry, and kept owner controls on the next request. Removing the temporary administrator entry denied the same still-valid token administrator access, removed controls on both routes and blocked a project insert.
+
+The disposable containers, volumes, network and test copy were removed. The original local application still served Projects. This was loopback HTTP with cookie headers handled by the test harness. Browser cookie transport over production HTTPS remains unverified.
 
 ### Local read baseline
 
