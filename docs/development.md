@@ -447,6 +447,25 @@ automatic deployment job also has the token's CLI linking permissions,
 including read access to privileged API keys. Rotate both secret entries
 when the PAT expires. The database password remains migration-only.
 
+To verify a rotation without deploying, select **Production release → Run
+workflow → check-migrations** on the current protected `main` commit. The
+usual release eligibility checks still apply. This operation only reads the
+[Supabase migration history](https://supabase.com/docs/reference/api/v1-list-migration-history)
+and compares it with the checkout. It skips both the migration job and
+the Vercel step. Do not retry a deployment as a credential test.
+
+- Store the raw [Management API PAT](https://supabase.com/docs/reference/api/introduction)
+  without a Bearer prefix in the GitHub environment secret. Application
+  keys are not management credentials.
+- HTTP 401 means authentication failed. Check expiry and revocation. When
+  replacing the shared PAT, update `SUPABASE_HISTORY_TOKEN` in `production`
+  and `SUPABASE_ACCESS_TOKEN` in `production-migrations` together.
+- For HTTP 403, verify the project and the `database_migrations_read`
+  permission. A successful read does not prove that the migration CLI can
+  link or write. Never expand permissions just to retry the read.
+- A pending or divergent result means the read succeeded but deployment
+  remains blocked. Review the migration history before taking further action.
+
 For the first release, provision Supabase, configure Auth, review and apply
 the migrations and authorize the owner as described above. Only then enable
 the workflow and use **Production release → Run workflow → deploy** on

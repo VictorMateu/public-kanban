@@ -12,7 +12,7 @@ on:
         required: true
         default: deploy
         type: choice
-        options: [deploy, apply-migrations-and-deploy]
+        options: [check-migrations, deploy, apply-migrations-and-deploy]
 
 permissions:
   actions: read
@@ -122,13 +122,13 @@ jobs:
         run: rm -f "$RUNNER_TEMP/supabase-migrations.log"
 
   deploy:
-    name: Deploy the validated commit to Vercel
+    name: Check production history and deploy if requested
     needs: [qualify, migrate]
     if: >-
       !cancelled() && needs.qualify.result == 'success' && needs.qualify.outputs.eligible == 'true' &&
       (needs.migrate.result == 'success' ||
        (needs.migrate.result == 'skipped' &&
-        (github.event_name == 'workflow_run' || inputs.operation == 'deploy')))
+        (github.event_name == 'workflow_run' || inputs.operation == 'deploy' || inputs.operation == 'check-migrations')))
     environment: production
     concurrency:
       group: production-changes
@@ -154,6 +154,7 @@ jobs:
           SUPABASE_HISTORY_TOKEN: ${{ secrets.SUPABASE_HISTORY_TOKEN }}
         run: node scripts/ci/release.ts check-migrations
       - name: Deploy and wait for Vercel
+        if: github.event_name == 'workflow_run' || inputs.operation == 'deploy' || inputs.operation == 'apply-migrations-and-deploy'
         env:
           GH_TOKEN: ${{ github.token }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
