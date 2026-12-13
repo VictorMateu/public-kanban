@@ -52,8 +52,6 @@ export function ArchivedTasks({ projectId, columns }: ArchiveProps) {
 function ArchiveList({ projectId, columns }: ArchiveProps) {
   const t = useTranslations("TaskManagement");
   const common = useTranslations("Common");
-  const format = useFormatter();
-  const [expanded, setExpanded] = useState<string[]>([]);
   const [{ tasks, next }, setPage] = useState<ArchivePage>({
     tasks: [],
     next: null,
@@ -120,42 +118,7 @@ function ArchiveList({ projectId, columns }: ArchiveProps) {
     <div className="space-y-4">
       <ul ref={list} className="space-y-2">
         {tasks.map((task) => (
-          <li key={task.id}>
-            <details
-              className="rounded-2xl border border-border/20 bg-surface-warm/40"
-              onToggle={(event) => {
-                const visible = event.currentTarget.open;
-                setExpanded((ids) =>
-                  visible
-                    ? [...ids, task.id]
-                    : ids.filter((id) => id !== task.id),
-                );
-              }}
-            >
-              <summary className="min-h-11 cursor-pointer rounded-2xl px-4 py-3 focus-visible:outline-2 focus-visible:outline-focus">
-                <span className="wrap-anywhere">{task.title}</span>
-                {task.archived_at && (
-                  <span className="mt-1 block text-sm text-foreground/80">
-                    {t("archivedOn")}{" "}
-                    <time dateTime={task.archived_at}>
-                      {format.dateTime(new Date(task.archived_at), {
-                        dateStyle: "medium",
-                        timeZone: "UTC",
-                      })}
-                    </time>
-                  </span>
-                )}
-              </summary>
-              <div className="min-w-0 space-y-4 border-t border-border/15 px-4 py-3">
-                <TaskDetail
-                  task={task}
-                  stage={columns.find(({ id }) => id === task.column_id)?.stage}
-                  preview
-                  expanded={expanded.includes(task.id)}
-                />
-              </div>
-            </details>
-          </li>
+          <ArchiveItem key={task.id} task={task} columns={columns} />
         ))}
       </ul>
       <p role="status" className="text-sm">
@@ -183,5 +146,51 @@ function ArchiveList({ projectId, columns }: ArchiveProps) {
         </button>
       )}
     </div>
+  );
+}
+
+function ArchiveItem({
+  task,
+  columns,
+}: {
+  task: ArchivePage["tasks"][number];
+  columns: KanbanColumn[];
+}) {
+  const t = useTranslations("TaskManagement");
+  const format = useFormatter();
+  // Keep the selected tab after the first expansion.
+  const [expanded, setExpanded] = useState<boolean>();
+  return (
+    <li>
+      <details
+        className="rounded-2xl border border-border/20 bg-surface-warm/40"
+        onToggle={(event) => setExpanded(event.currentTarget.open)}
+      >
+        <summary className="min-h-11 cursor-pointer rounded-2xl px-4 py-3 focus-visible:outline-2 focus-visible:outline-focus">
+          <span className="wrap-anywhere">{task.title}</span>
+          {task.archived_at && (
+            <span className="mt-1 block text-sm text-foreground/80">
+              {t("archivedOn")}{" "}
+              <time dateTime={task.archived_at}>
+                {format.dateTime(new Date(task.archived_at), {
+                  dateStyle: "medium",
+                  timeZone: "UTC",
+                })}
+              </time>
+            </span>
+          )}
+        </summary>
+        {expanded !== undefined && (
+          <div className="min-w-0 space-y-4 border-t border-border/15 px-4 py-3">
+            <TaskDetail
+              task={task}
+              stage={columns.find(({ id }) => id === task.column_id)?.stage}
+              preview
+              expanded={expanded}
+            />
+          </div>
+        )}
+      </details>
+    </li>
   );
 }

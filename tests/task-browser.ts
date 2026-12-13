@@ -487,11 +487,18 @@ test("owner manages tasks with the dialog, keyboard, pointer and touch", { timeo
     await has(`${dialog} summary`);
     assert.deepEqual(await evaluate("[...document.querySelectorAll('dialog:modal summary')].map(item => item.firstElementChild.textContent)"), ["Task Beta", "Task Alpha"]);
     assert.equal(await exists(`${dialog} time[datetime="${archivedBeta}"]`), true);
+    assert.equal(await exists(`${dialog} details [role=tablist]`), false, "Unopened rows defer their details");
     await evaluate("document.querySelectorAll('dialog:modal summary')[1].focus()");
     await press("Enter", 13);
     await has(`${dialog} details[open] .rich-text strong`);
     assert.deepEqual(await evaluate("[...document.querySelectorAll('dialog:modal details[open] ul[role=list] li')].map(item => item.textContent)"), alphaTags);
     assert.equal(await evaluate("document.querySelector('dialog:modal details[open] img').getAttribute('src').endsWith('?preview=1')"), true);
+    await click(`${dialog} details[open] [data-task-tab=comments]`);
+    await evaluate("document.querySelector('dialog:modal details[open] summary').focus()");
+    await press("Enter", 13);
+    await waitFor(async () => !await exists(`${dialog} details[open]`), "collapse archive row");
+    await press("Enter", 13);
+    await has(`${dialog} details[open] [data-task-tab=comments][aria-selected=true]`);
     assert.equal(await exists(`${dialog} [data-edit-task], ${dialog} [data-archive-task]`), false);
     await press("Escape", 27);
     await waitFor(async () => !await exists(dialog), "close the archive detail");
