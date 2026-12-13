@@ -19,7 +19,7 @@ Language preference is stored in a cookie while URLs remain unchanged. Without a
 - Provide a project listing; more than one project may be active at a time.
 - Each project has its own independent board and tasks.
 - Initial supporting information includes a description, objectives and a repository link.
-- The owner can create, read, update, publish, unpublish and hide projects. Projects cannot be deleted; cancellation preserves the project and requires a reason. A cancelled project exposes its reason through the status on its detail page and through a separate action in the catalog, subject to existing project visibility.
+- The owner can create, read, update, publish, unpublish and hide projects. Projects cannot be deleted; cancellation preserves the project and requires a reason. A cancelled project exposes its reason through the status on its detail page and through a separate action in the catalog, subject to existing project visibility. Reactivation retains the reason for the owner. Public API access to the reason requires a published, visible, cancelled project.
 - Lifecycle states are Active / in development, Maintenance, Completed and Cancelled. New and existing projects start as Active / in development when the status field is introduced.
 - Visitors can see published projects in the listing. A published hidden project remains listed with a plain-text description excerpt and a decorative cover. Its card is static, and its detail URL and board are unavailable to visitors. The administrator retains access. Unpublished projects remain private regardless of the hidden flag.
 
@@ -210,7 +210,6 @@ branch. Layout, forms, board and decorative cover rotation are unchanged.
 
 ## Open decisions
 
-- Review provisional catalog covers, shell decoration and navigation separately from the accepted board and project-management flows.
+- Review the provisional dialog title height limit (30% of the viewport), catalog covers, shell decoration and navigation separately from the accepted board and project-management flows.
 - Define cleanup for unused image files. No automatic deletion is authorized.
-- Cancellation reasons are retained after reactivation and shown in the UI only while cancelled. Visible projects allow full-row reads; whether the retained reason should also be restricted at the API boundary needs an owner decision.
 - Confirm additional navigation, screen designs and any component-library adoption before implementation. See [future ideas](ideas.md) for out-of-scope work.

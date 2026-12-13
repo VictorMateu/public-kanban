@@ -17,9 +17,20 @@ Never reset a populated instance or create users to make a check pass. Run fixtu
 
 ## Session renewal
 
-The shared shell reads the owner session on Overview (/). Only /admin, /projects and /project-images and their descendants match the refresh proxy. The shell's server client cannot persist refreshed cookies. An expired-session request directly to Overview therefore needs a separate integration check; historical proxy tests do not establish that it works.
+The refresh proxy matches /, /admin, /projects and /project-images, including descendants of the three named routes. AppShell reads the session after the proxy. The HTTP suite verifies expired access with an invalid refresh token on Overview and Projects. Both responses must clear cookies, prevent caching and omit owner controls.
 
 With an authorized local account, compare direct visits to Overview and Projects near expiry and after expiry. Verify updated cookies on the response and retained access on a subsequent request, without logging values. Test sign-out, failed Auth and anonymous browsing separately. Repeat over HTTPS before production acceptance.
+
+## Local review on 2026-12-13
+
+- Lint, type checking, 109 unit tests and the configured production build passed. The offline Dependabot policy passed in an isolated container with Bash and jq. Git Bash alone lacked jq. npm reports peer ranges incompatible with ESLint 10 in the Next.js lint stack. Dependency versions were unchanged.
+- Local database lint and the three rollback SQL suites passed. Direct reason reads were denied. Reopened projects retained owner access without returning the reason publicly through the API, HTML or RSC. HTTP checks passed 34 cases and skipped the empty catalog on the populated database. The disposable pgTAP suite was not run here.
+- Isolated Edge runs passed for tasks, comments and project images, including keyboard focus, a long dialog title at 320 by 480 and linked validation errors. Chrome checked Overview, catalog, board, login and missing project with reduced motion at 320 by 640 (es), 768 by 1024 (ca) and 1440 by 900 (en). Each page had one h1 and no horizontal document overflow. Selected screenshots were reviewed during loading and after rendering. This sample does not cover every locale at every width or assistive technology.
+- Successful live token rotation, administrator revocation and production HTTPS remain separate checks.
+
+### Local read baseline
+
+One warm-up and 15 measured iterations against local Supabase timed SDK requests and counted decoded body bytes, excluding headers and page rendering. Overview with three visible projects and two tasks made eight parallel requests (292 bytes, median 12.73 ms, range 9.10 to 18.85 ms). The catalog with four published projects including one hidden made two sequential requests (1,639 bytes, median 10.32 ms, range 7.46 to 15.87 ms). Description content accounted for 403 bytes against 72 bytes of previews. This small sample does not establish production latency or justify a new aggregation or cover API.
 
 ## Checks when configuring an account or environment
 

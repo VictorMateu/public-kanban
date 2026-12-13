@@ -50,7 +50,7 @@ The owner approved [ADR 0004](adr/0004-strict-ci-and-security.md). These workflo
 - Superseded workflow/ref runs are cancelled; jobs have explicit timeouts.
 - Require the stable `CI gate` and `Security gate` checks. They execute after upstream failures and reject failed, cancelled or unexpectedly skipped jobs. Dependency Review is intentionally skipped outside pull requests; the full audit still runs.
 
-The application job verifies npm 11.19.1, installs with `npm ci --ignore-scripts --no-audit --no-fund`, then runs `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. Node.js 24.22.1 bundles that npm version. Engine mismatches fail the application jobs. Lifecycle scripts and automatic dependency caches are disabled; a future package requiring an installation script needs an explicit reviewed policy change, not global removal of the restriction.
+The application job verifies npm 11.19.1, installs with `npm ci --ignore-scripts --no-audit --no-fund`, then runs `npm run lint`, `npm run typecheck`, `npm test`, `bash tests/dependabot-automerge.sh` (offline, requires jq) and `npm run build`. Node.js 24.22.1 bundles that npm version. Engine mismatches fail the application jobs. Lifecycle scripts and automatic dependency caches are disabled; a future package requiring an installation script needs an explicit reviewed policy change, not global removal of the restriction.
 
 ### Disposable database and HTTP integration
 
@@ -260,7 +260,7 @@ The global typography defaults also apply to the retained project routes/compone
 
 The displayed application name is sourced from `Common.appName` in `messages/en.json`. It is shared unchanged by all locales through the existing English fallback. Use that key for branding and metadata; localized messages interpolate it as `{appName}`. The legacy npm name, local Supabase project/container identifiers and `portfolio-kanban-locale` cookie are retained to preserve the existing local setup and saved preferences. Historical validation entries and ADRs retain the product name used at the time.
 
-The owner selected `next-intl` with English (`en`) as the default, Spanish (`es`) and Catalan (`ca`). Paths such as `/projects/[slug]` and `/admin/login` stay unchanged; no `[locale]` route segment or localization proxy is used. The existing Supabase proxy route matcher remains unchanged.
+The owner selected `next-intl` with English (`en`) as the default, Spanish (`es`) and Catalan (`ca`). Paths such as `/projects/[slug]` and `/admin/login` stay unchanged; no `[locale]` route segment or localization proxy is used.
 
 - `messages/en.json` is the source catalog; `messages/es.json` and `messages/ca.json` hold translations.
 - Catalogs use two levels: a namespace containing string messages. `i18n/messages.ts` merges missing translations from English, allowing progressive translation.
@@ -508,14 +508,14 @@ The UI components are custom React components styled with Tailwind and the share
 
 ### Authentication and query limits
 
-- **Auth cookie transport:** `lib/supabase/cookie-options.ts` supplies the same `cookieOptions` to the server, proxy and browser clients. `Secure` is enabled when `NODE_ENV` is `production`, including production builds served locally. Use `npm run dev` for local HTTP authentication; use HTTPS for production authentication. Supabase SSR's existing `SameSite=Lax`, root path and browser-readable cookie defaults are preserved. The browser client factory exists but currently has no application callers.
+- **Auth cookie transport:** `lib/supabase/cookie-options.ts` supplies the same `cookieOptions` to the server and proxy clients. `Secure` is enabled when `NODE_ENV` is `production`, including production builds served locally. Use `npm run dev` for local HTTP authentication; use HTTPS for production authentication. Supabase SSR's existing `SameSite=Lax`, root path and browser-readable cookie defaults are preserved.
 - **Supabase transport configuration:** `getSupabaseConfig` requires HTTPS, with HTTP allowed only for the explicit loopback hosts `localhost`, `127.0.0.1` and `[::1]`. LAN and remote HTTP origins are rejected. Origin-only validation and publishable-key restrictions remain in force. This does not prove TLS configuration or the identity of a remote deployment.
 
-- **Inline administration follow-up:** the confirmed project increment extends session refresh to `/admin/:path*`, `/projects/:path*` and `/project-images/:path*`, with separate authorization for owner queries/actions and session-independent public reads. Overview counts remain public even for a signed-in administrator.
-- **Response limits:** local Data API responses are capped at 1,000 rows. Active public and owner boards are unpaginated and can be incomplete above the cap. Writes do not enforce a task-count limit. The archive uses cursor pagination. Overview KPIs use exact server counts.
+- **Inline administration follow-up:** the confirmed project increment extends session refresh to `/`, `/admin/:path*`, `/projects/:path*` and `/project-images/:path*`, with separate authorization for owner queries/actions and session-independent public reads. Overview counts remain public even for a signed-in administrator.
+- **Response limits:** local Data API responses are capped at 1,000 rows. Active public and owner boards are unpaginated and can be incomplete above the cap. Writes do not enforce a task-count limit. Both catalogs read up to 100 projects per request, ordered by position and ID, until the listing is complete. The archive uses cursor pagination. Overview KPIs use exact server counts.
 - **Project 404:** the original segment-level rendering issue is recorded in [Validation](validation.md#project-404-rendering-limitation); the current routing workaround is described above.
 
-Overview reads the session in AppShell but is outside the proxy matcher. Its default server client has no cookie setter. Do not rely on that render to persist a refresh. See the [session verification steps](validation.md#session-renewal).
+The proxy persists refreshed cookies before AppShell reads the session. See the [session verification steps](validation.md#session-renewal).
 
 ## Strict typing and runtime validation
 
@@ -701,6 +701,8 @@ header and from a separate action in the catalog. The catalog batches a read
 of the reasons and follows the same visibility rules as the individual
 project pages. Public cards for hidden projects have no reason action.
 The catalog action opens a dialog and keeps the current URL.
+
+Select explicit project fields. Direct reads of `cancellation_reason` fail for both API roles, including the owner. Use `project_cancellation_reasons` with project IDs. Detail reads match `updated_at` so concurrent changes cannot mix versions. Apply the migration and corresponding query changes together in any future authorized rollout.
 
 For owner review over local HTTP, use the development server and sign in at
 `/admin/login` on the same hostname used for the board. Browser cookies for

@@ -310,3 +310,11 @@ The proxy, Server Actions and Route Handlers retain independent checks.
 Public reads still use anonymous clients and RLS still applies to every
 query. A failed verification cannot be retried through a different managed
 read in the same render.
+
+## Update 2026-12-13 - Overview and retained cancellation reasons
+
+Overview renders the same account controls as Projects. The refresh proxy now includes the exact root path so cookie changes reach the response and incoming internal not-found headers are discarded. Authorization stays independent of renewal.
+
+Row visibility alone allowed direct API reads of a past cancellation reason after reactivation. Clearing it would lose the owner's edit history. The project keeps the value and grants both API roles explicit read access to the other columns only. A stable security-definer function with an empty search path checks each requested project. The administrator can read retained reasons. Other callers can read only published, visible, cancelled projects through this function.
+
+Wildcard project reads are no longer supported for these roles. New readable columns require an explicit grant. The application and migration must be coordinated. Only local application of this migration has been authorized.
