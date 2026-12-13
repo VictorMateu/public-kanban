@@ -6,6 +6,7 @@ import { requireRenderAdminClient } from "../auth/render";
 
 import { createPublicSupabaseClient } from "../supabase/public";
 import type { Database } from "../supabase/database.types";
+import { readCatalog, type CatalogCursor } from "./catalog";
 import { richTextDocumentSchema } from "./rich-text";
 import { projectStatusSchema, publicProjectSummarySchema, projectSummarySchema, type ProjectStatus, type ProjectSummary } from "./schemas";
 
@@ -20,29 +21,33 @@ function descriptionCover(content: unknown): ListedProject["cover"] {
   return document.success ? document.data.content.find((node) => node.type === "image")?.attrs ?? null : null;
 }
 
+function afterProject({ position, id }: CatalogCursor) {
+  return `position.gt.${position},and(position.eq.${position},id.gt.${id})`;
+}
+
 export async function listPublishedProjects(): Promise<ListedProject[]> {
   const client = createPublicSupabaseClient();
-  const { data, error } = await client.rpc("list_project_summaries");
-  if (error) throw new Error("Unable to query projects.", { cause: error });
-  const summaries = publicProjectSummarySchema.array().parse(data);
-  const visibleIds = summaries.filter((summary) => !summary.is_hidden).map((summary) => summary.id);
+  return readCatalog(async (after, limit) => {
+    const query = client.rpc("list_project_summaries").order("position").order("id").limit(limit);
+    const { data, error } = await (after ? query.or(afterProject(after)) : query);
+    if (error) throw new Error("Unable to query projects.", { cause: error });
+    const summaries = publicProjectSummarySchema.array().parse(data);
 
-  // The RPC can list hidden projects. Fetch covers only from rows allowed by the public RLS policy.
-  // Batch IDs to keep each PostgREST URL small and let missing covers fall back independently.
-  const reads = [];
-  for (let offset = 0; offset < visibleIds.length; offset += 100) {
-    reads.push(client.from("projects").select("id, description, description_content")
-      .eq("is_published", true).eq("is_hidden", false).in("id", visibleIds.slice(offset, offset + 100)));
-  }
-  const results = await Promise.all(reads);
-  const descriptions = new Map(results.flatMap(({ data }) => data?.map((row) => [row.id, row] as const) ?? []));
-  return summaries.map((summary) => {
-    const row = descriptions.get(summary.id);
-    return {
-      ...summary,
-      description: row ? row.description : summary.description,
-      cover: row ? descriptionCover(row.description_content) : null,
-    };
+    // Hidden cards and unavailable covers keep the RPC excerpt and decorative fallback.
+    const visibleIds = summaries.filter((summary) => !summary.is_hidden).map((summary) => summary.id);
+    const { data: rows } = visibleIds.length
+      ? await client.from("projects").select("id, description, description_content")
+        .eq("is_published", true).eq("is_hidden", false).in("id", visibleIds)
+      : { data: [] };
+    const descriptions = new Map(rows?.map((row) => [row.id, row]));
+    return summaries.map((summary) => {
+      const row = descriptions.get(summary.id);
+      return {
+        ...summary,
+        description: row ? row.description : summary.description,
+        cover: row ? descriptionCover(row.description_content) : null,
+      };
+    });
   });
 }
 
@@ -69,15 +74,19 @@ export async function findProjectRoute(slug: string, session?: SupabaseClient<Da
   }
 }
 
-// Private queries authorize independently; public queries above always stay anonymous.
 export async function listManagedProjects(): Promise<ListedProject[]> {
   const client = await requireRenderAdminClient();
-  const { data, error } = await client.from("projects").select("id, slug, name, description, status, is_hidden, is_published, position, description_content").order("position").order("id");
-  if (error) throw new Error("Unable to query managed projects.", { cause: error });
-  return data.map(({ description_content, ...summary }) => ({
-    ...projectSummarySchema.parse(summary),
-    cover: descriptionCover(description_content),
-  }));
+  return readCatalog(async (after, limit) => {
+    const query = client.from("projects")
+      .select("id, slug, name, description, status, is_hidden, is_published, position, description_content")
+      .order("position").order("id").limit(limit);
+    const { data, error } = await (after ? query.or(afterProject(after)) : query);
+    if (error) throw new Error("Unable to query managed projects.", { cause: error });
+    return data.map(({ description_content, ...summary }) => ({
+      ...projectSummarySchema.parse(summary),
+      cover: descriptionCover(description_content),
+    }));
+  });
 }
 
 export async function listCancellationReasons(projectIds: string[], administrator: boolean): Promise<Map<string, string>> {
