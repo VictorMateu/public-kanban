@@ -23,13 +23,13 @@ export const population = () => sql("SELECT json_build_array((SELECT count(*) FR
 export const hasLocalAdministrator = () => sql("SELECT EXISTS(SELECT 1 FROM private.administrator);") === "t";
 
 // Use only the existing local administrator. Never log/persist credentials or create users.
-export function localAdministratorToken() {
+export function localAdministratorToken(lifetime: 5 | 600 = 600) {
   const id = z.uuid().parse(sql("SELECT user_id FROM private.administrator;"));
   const secret = docker(["exec", "supabase_auth_portfolio-kanban", "printenv", "GOTRUE_JWT_SECRET"]);
   if (!secret) throw new Error("Local JWT test configuration is unavailable.");
   const now = Math.floor(Date.now() / 1000);
   const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
-  const payload = Buffer.from(JSON.stringify({ sub: id, aud: "authenticated", role: "authenticated", iss: supabaseUrl.origin + "/auth/v1", iat: now, exp: now + 600 })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ sub: id, aud: "authenticated", role: "authenticated", iss: supabaseUrl.origin + "/auth/v1", iat: now, exp: now + lifetime })).toString("base64url");
   return header + "." + payload + "." + createHmac("sha256", secret).update(header + "." + payload).digest("base64url");
 }
 

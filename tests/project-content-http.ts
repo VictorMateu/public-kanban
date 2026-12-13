@@ -12,6 +12,26 @@ import type { Database } from "../lib/supabase/database.types.ts";
 import { htmlText, serverMarkup } from "./helpers/html.ts";
 import { environment, origin, supabaseUrl, population, localAdministratorToken, hasLocalAdministrator, removeLocalProjectFixture } from "./support/local-project.ts";
 
+test("Overview and Projects clear failed refreshes without exposing owner controls", { skip: !hasLocalAdministrator() }, async () => {
+  const cookies: { name: string; value: string }[] = [];
+  const client = createServerClient<Database>(supabaseUrl.origin, environment.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+    cookies: { getAll: () => cookies, setAll: (values) => { cookies.splice(0, cookies.length, ...values); } },
+  });
+  const result = await client.auth.setSession({ access_token: localAdministratorToken(5), refresh_token: randomUUID() });
+  const expiresAt = result.data.session?.expires_at;
+  assert.ok(expiresAt && cookies.length);
+  const headers = { Cookie: cookies.map(({ name, value }) => name + "=" + value).join("; ") };
+  await new Promise(resolve => setTimeout(resolve, expiresAt * 1000 - Date.now() + 100));
+  for (const path of ["/", "/projects"]) {
+    const response = await fetch(origin.origin + path, { headers });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+    assert.ok(response.headers.getSetCookie().some(line =>
+      cookies.some(({ name }) => line.startsWith(name + "=;")) && line.includes("Max-Age=0")));
+    assert.doesNotMatch(await response.text(), /aria-label="Account options"|>New project<\/button>/);
+  }
+});
+
 test("rich project HTTP paths enforce image visibility without creating users", { skip: !hasLocalAdministrator() && "Requires an existing local administrator; never creates users." }, async (context) => {
   const before = population();
   const id = randomUUID(); const assetId = randomUUID();

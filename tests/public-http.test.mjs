@@ -58,6 +58,13 @@ function taskActivityCounts(result) {
   return buckets.map(([, created, completed]) => [created, completed].map(count => Number(count.replaceAll(",", ""))));
 }
 
+test("Overview ignores the internal not-found header from visitors", async () => {
+  const home = await page("/", { [PROJECT_NOT_FOUND_HEADER]: "1" });
+  assert.equal(home.status, 200);
+  assert.match(home.html, /<title>Project Garden<\/title>/);
+  assert.doesNotMatch(home.html, /<meta name="robots" content="noindex/);
+});
+
 test("public project pages use real local data and preserve existing users", async (context) => {
   const before = population();
   const initialOverview = await page("/");
