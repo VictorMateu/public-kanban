@@ -6,7 +6,7 @@ import { WorkspaceSidebar } from "./workspace-sidebar";
 import { SidebarNavigation } from "./sidebar-navigation";
 import { SidebarIllustration } from "../illustrations/sidebar-illustration";
 import { LanguageSwitcher } from "../shared/language-switcher";
-import { getAdministrator } from "../../lib/auth/server";
+import { getRenderAdminClient } from "../../lib/auth/render";
 import { AccountMenu } from "../auth/account-menu";
 import { SessionIndicator } from "../auth/account-icon";
 import { SignOutForm } from "../auth/sign-out-form";
@@ -15,7 +15,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
   const t = await getTranslations("Common");
   const auth = await getTranslations("Auth");
   // An unavailable Auth service must not prevent browsing public content.
-  const administrator = await getAdministrator().catch(() => null);
+  const administrator = await getRenderAdminClient().catch(() => null);
 
   return (
     <div className="workspace-stage">

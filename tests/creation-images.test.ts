@@ -9,7 +9,6 @@ const file = () => new File([new Uint8Array([1, 2, 3])], "diagram.png", { type: 
 function stage(images: ProjectImageStaging, source = file()) {
   const result = images.stage(source);
   assert.equal(result.success, true);
-  if (!result.success) throw new Error("Fixture must stage");
   return result.id;
 }
 function form(ids: string[]) {
@@ -21,11 +20,14 @@ function form(ids: string[]) {
   for (const [key, value] of Object.entries({ id: "", updated_at: "", name: "Image fixture", slug: "image-fixture", description_content: JSON.stringify(document), objectives_content: JSON.stringify(plainTextDocument(null)), repository_url: "", is_published: "true", status: "development", is_hidden: "false", cancellation_reason: "" })) body.set(key, value);
   return body;
 }
-function documentFrom(body: FormData) {
-  const parsed = parseRichTextJson(body.get("description_content"));
+function documentFrom(body: FormData, field: "description_content" | "objectives_content" = "description_content") {
+  const parsed = parseRichTextJson(body.get(field));
   assert.equal(parsed.success, true);
-  if (!parsed.success) throw new Error("Expected a valid document");
   return parsed.data;
+}
+function savedDraft(body: FormData, revision: number) {
+  const updated_at = `2026-11-15T12:00:${String(revision).padStart(2, "0")}Z`;
+  return { success: true, project: { id: body.get("id"), slug: "image-fixture", updated_at } };
 }
 
 test("one creation-image store enforces the file budget and releases preview resources", async () => {
@@ -68,7 +70,6 @@ test("creation saves private progress, uploads sequentially and retries without 
   const session: CreationImageSession = {};
   const saved: FormData[] = [];
   const uploadedIds: string[] = [];
-  let failSecond = true;
   let uploads = 0;
   let active = 0;
   const operations = {
@@ -76,13 +77,13 @@ test("creation saves private progress, uploads sequentially and retries without 
       saved.push(body);
       assert.equal(body.get("is_published"), "false");
       assert.ok(richTextAssetIds(documentFrom(body)).every((id) => uploadedIds.includes(id)));
-      return { success: true, project: { id: body.get("id"), slug: "image-fixture", updated_at: `2026-11-15T12:00:${String(saved.length).padStart(2, "0")}Z` } };
+      return savedDraft(body, saved.length);
     },
     upload: async (projectId: string) => {
       assert.equal(projectId, session.project?.id);
       assert.equal(++active, 1, "Uploads must not overlap");
       await Promise.resolve(); active--; uploads++;
-      if (uploads === 2 && failSecond) return { success: false, error: "uploadUnavailable" } as const;
+      if (uploads === 2) return { success: false, error: "uploadUnavailable" } as const;
       const assetId = crypto.randomUUID(); uploadedIds.push(assetId);
       return { success: true, assetId } as const;
     },
@@ -92,22 +93,56 @@ test("creation saves private progress, uploads sequentially and retries without 
     const body = form([stage(images), stage(images)]);
     const first = await prepareCreationImages(body, images, session, operations);
     assert.equal(first.success, false);
-    if (!first.success) assert.equal(first.state.error, "imageUploadFailed");
+    assert.equal(first.state.error, "imageUploadFailed");
     assert.ok(session.project);
     const projectId = session.project.id;
     assert.equal(uploads, 2); assert.equal(saved.length, 2);
-    assert.deepEqual(richTextAssetIds(documentFrom(saved[1] ?? new FormData())), [uploadedIds[0]]);
-    failSecond = false;
+    assert.ok(saved[1]);
+    assert.deepEqual(richTextAssetIds(documentFrom(saved[1])), [uploadedIds[0]]);
     const retry = await prepareCreationImages(body, images, session, operations);
     assert.equal(retry.success, true);
-    if (retry.success) {
-      assert.equal(retry.form.get("id"), projectId);
-      assert.equal(retry.form.get("is_published"), "true");
-      assert.deepEqual(richTextAssetIds(documentFrom(retry.form)), uploadedIds);
-    }
+    assert.equal(retry.form.get("id"), projectId);
+    assert.equal(retry.form.get("is_published"), "true");
+    assert.deepEqual(richTextAssetIds(documentFrom(retry.form)), uploadedIds);
     assert.equal(uploads, 3, "The first successful file must not upload again");
     assert.ok(saved.every((value) => value.get("id") === projectId));
   } finally { images.dispose(); }
+});
+
+test("retrying a failed draft save reuses a completed upload across both editors", async (context) => {
+  const images = new ProjectImageStaging();
+  context.after(() => images.dispose());
+  const session: CreationImageSession = {};
+  const body = form([stage(images)]);
+  const objectives = documentFrom(body);
+  objectives.content = objectives.content.filter((node) => node.type === "image");
+  body.set("objectives_content", JSON.stringify(objectives));
+  const assetId = crypto.randomUUID();
+  const upload = context.mock.fn(async () => ({ success: true as const, assetId }));
+  const drafts: FormData[] = [];
+  const operations = {
+    upload,
+    saveDraft: async (draft: FormData) => {
+      drafts.push(draft);
+      if (drafts.length === 2) throw new Error("Save unavailable after upload");
+      return savedDraft(draft, drafts.length);
+    },
+    onDraftSaved: () => {},
+  };
+  assert.deepEqual(await prepareCreationImages(body, images, session, operations), {
+    success: false, state: { error: "unavailable" },
+  });
+  const retry = await prepareCreationImages(body, images, session, operations);
+  assert.equal(retry.success, true);
+  assert.equal(upload.mock.callCount(), 1);
+  assert.equal(drafts.length, 3);
+  assert.ok(drafts.every((draft) => draft.get("is_published") === "false"));
+  assert.equal(retry.form.get("is_published"), "true");
+  assert.equal(retry.form.get("updated_at"), "2026-11-15T12:00:03Z");
+  assert.deepEqual(richTextAssetIds(documentFrom(retry.form)), [assetId]);
+  const savedObjectives = documentFrom(retry.form, "objectives_content");
+  assert.deepEqual(richTextAssetIds(savedObjectives), [assetId]);
+  assert.equal(richTextToPlainText(savedObjectives).trim(), "");
 });
 
 test("a lost initial draft response retries with the same attempt identity", async () => {
@@ -119,7 +154,7 @@ test("a lost initial draft response retries with the same attempt identity", asy
       saveDraft: async (draft: FormData) => {
         attempts.push(draft.get("id"));
         if (lost) { lost = false; throw new Error("Lost response"); }
-        return { success: true, project: { id: draft.get("id"), slug: "image-fixture", updated_at: "2026-11-15T12:00:00Z" } };
+        return savedDraft(draft, attempts.length);
       },
       upload: async () => ({ success: true as const, assetId: crypto.randomUUID() }),
       onDraftSaved: () => {},

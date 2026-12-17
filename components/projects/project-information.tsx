@@ -6,14 +6,10 @@ import { useTranslations } from "next-intl";
 import type { Project } from "../../lib/projects/queries";
 import { readRichText } from "../../lib/projects/rich-text";
 import type { ProjectFormStatus } from "./project-form";
-import { ProjectDialog } from "./project-dialog";
+import { EditorLoading } from "../editor/editor-loading";
+import { Dialog } from "../shared/dialog";
 
-function FormLoading() {
-  const t = useTranslations("Editor");
-  return <p role="status">{t("loading")}</p>;
-}
-
-const ProjectForm = dynamic(() => import("./project-form").then((module) => module.ProjectForm), { loading: FormLoading });
+const ProjectForm = dynamic(() => import("./project-form").then((module) => module.ProjectForm), { loading: EditorLoading });
 
 export function ProjectInformation({ children, project, cancelled = false, initiallyEditing = false }: {
   children: ReactNode; project?: Project; cancelled?: boolean; initiallyEditing?: boolean;
@@ -37,7 +33,7 @@ export function ProjectInformation({ children, project, cancelled = false, initi
     </button>
     {cancelled && <button type="button" data-open-cancellation="" aria-haspopup="dialog" aria-controls={id} aria-expanded={open}
       title={form("cancellationReason")} className="project-secondary-action shrink-0" onClick={(event) => openFrom(event.currentTarget)}>{form("cancelled")}</button>}
-    <ProjectDialog id={id} title={editing ? form("edit") : t("title")} closeLabel={editing ? form("closeForm") : t("close")} open={open} busy={formStatus.busy}
+    <Dialog id={id} title={editing ? form("edit") : t("title")} closeLabel={editing ? form("closeForm") : t("close")} open={open} busy={formStatus.busy}
       onClose={() => {
         setOpen(false);
         setEditing(false);
@@ -49,6 +45,6 @@ export function ProjectInformation({ children, project, cancelled = false, initi
       {editing && project
         ? <ProjectForm formId={id + "-form"} onStatusChange={setFormStatus} project={project} description={readRichText(project.description_content, project.description)} objectives={readRichText(project.objectives_content)} />
         : children}
-    </ProjectDialog>
+    </Dialog>
   </>;
 }

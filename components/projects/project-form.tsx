@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import { saveProject, saveProjectDraft } from "../../app/projects/actions";
 import type { ProjectFormState, ProjectFormField } from "../../lib/projects/input";
 import type { RichTextDocument } from "../../lib/projects/rich-text";
-import { RichTextEditor } from "./rich-text-editor";
+import { RichTextEditor } from "../editor/rich-text-editor";
+import { useEditorField } from "../editor/use-editor-field";
 import { ProjectImageStaging } from "../../lib/projects/image-staging";
 import { prepareCreationImages, type CreationImageSession } from "../../lib/projects/create-project-with-images";
 import { uploadProjectImage } from "../../lib/projects/image-upload";
@@ -18,10 +19,9 @@ const control = "mt-2 min-h-11 w-full rounded-2xl border border-border/30 bg-sur
 
 export type ProjectFormStatus = { busy: boolean; pending: boolean; canSubmit: boolean };
 
-export function ProjectForm({ project, description, objectives, formId, onStatusChange, disabled = false }: {
+export function ProjectForm({ project, description, objectives, formId, onStatusChange }: {
   formId: string;
   onStatusChange: (status: ProjectFormStatus) => void;
-  disabled?: boolean;
   project: EditableProject | null; description: RichTextDocument; objectives: RichTextDocument;
 }) {
   const t = useTranslations("ProjectForm");
@@ -43,10 +43,10 @@ export function ProjectForm({ project, description, objectives, formId, onStatus
   const [hidden, setHidden] = useState(project?.is_hidden ?? false);
   const [status, setStatus] = useState(project?.status ?? "development");
   const [reason, setReason] = useState(project?.cancellation_reason ?? "");
-  const [uploading, setUploading] = useState({ description: false, objectives: false });
-  const busy = uploading.description || uploading.objectives;
-  const [content, setContent] = useState({ description: JSON.stringify(description), objectives: JSON.stringify(objectives), descriptionValid: false, objectivesValid: false });
-  const canSubmit = !pending && !busy && !disabled && content.descriptionValid && content.objectivesValid;
+  const descriptionField = useEditorField();
+  const objectivesField = useEditorField();
+  const busy = descriptionField.uploading || objectivesField.uploading;
+  const canSubmit = !pending && !busy && descriptionField.value !== null && objectivesField.value !== null;
   useEffect(() => { onStatusChange({ busy: busy || pending, pending, canSubmit }); }, [busy, pending, canSubmit, onStatusChange]);
   const errorFor = (field: ProjectFormField) => state.errors?.[field] ? <p id={field + "-error"} role="alert" className="mt-1 text-sm">{t(state.errors[field])}</p> : null;
   return (
@@ -54,26 +54,40 @@ export function ProjectForm({ project, description, objectives, formId, onStatus
       onChangeCapture={() => setPendingImages(false)}
       onClickCapture={() => setPendingImages(false)}
       onSubmitCapture={(event) => {
-        // Unnamed file inputs are uploaded separately and would be silently lost on submission.
-        const selected = [...event.currentTarget.querySelectorAll<HTMLInputElement>('input[type="file"]')].find((input) => input.files?.length);
+        const selected = descriptionField.selection ?? objectivesField.selection;
+        if (!canSubmit) event.preventDefault();
         if (selected) {
           event.preventDefault(); setPendingImages(true); selected.focus();
         } else setPendingImages(false);
       }}>
       {draft && !pending && (state.error || state.errors) && <p role="status" className="rounded-2xl border border-border/20 bg-surface-warm/40 p-4">{t("draftRetained")}</p>}
-      <fieldset disabled={pending || disabled} className="min-w-0 space-y-6">
+      <fieldset disabled={pending} className="min-w-0 space-y-6">
         <legend className="sr-only">{t("details")}</legend>
         <input type="hidden" name={projectIdentityFields.id} value={project?.id ?? ""} />
         <input type="hidden" name={projectIdentityFields.updated_at} value={project?.updated_at ?? ""} />
         <div><label htmlFor="project-name">{t("name")}</label><input id="project-name" name={projectFormFields.name} value={details.name} onChange={(event) => setDetails((previous) => ({ ...previous, name: event.target.value }))} required className={control} aria-invalid={Boolean(state.errors?.name)} aria-describedby={state.errors?.name ? "name-error" : undefined} />{errorFor("name")}</div>
-        <div><label htmlFor="project-slug">{t("slug")}</label><input id="project-slug" name={projectFormFields.slug} value={details.slug} onChange={(event) => setDetails((previous) => ({ ...previous, slug: event.target.value }))} required maxLength={100} pattern="[a-z0-9]+(-[a-z0-9]+)*" className={control} aria-invalid={Boolean(state.errors?.slug)} aria-describedby="slug-help" /><p id="slug-help" className="mt-1 text-sm">{t("slugHelp")}</p>{errorFor("slug")}</div>
-        <input type="hidden" name={projectFormFields.description_content} value={content.description} />
-        <RichTextEditor projectId={project?.id} imageStaging={imageStaging} onBusyChange={(value) => setUploading((previous) => ({ ...previous, description: value }))} label={t("description")} initial={description} disabled={pending || disabled} onChange={(value, valid) => { setPendingImages(false); setContent((previous) => ({ ...previous, description: value, descriptionValid: valid })); }} />
+        <div><label htmlFor="project-slug">{t("slug")}</label><input id="project-slug" name={projectFormFields.slug} value={details.slug} onChange={(event) => setDetails((previous) => ({ ...previous, slug: event.target.value }))} required maxLength={100} pattern="[a-z0-9]+(-[a-z0-9]+)*" className={control} aria-invalid={Boolean(state.errors?.slug)} aria-describedby={state.errors?.slug ? "slug-help slug-error" : "slug-help"} /><p id="slug-help" className="mt-1 text-sm">{t("slugHelp")}</p>{errorFor("slug")}</div>
+        <input type="hidden" name={projectFormFields.description_content} value={descriptionField.value ?? ""} />
+        <RichTextEditor
+          projectId={project?.id}
+          imageStaging={imageStaging}
+          label={t("description")}
+          initial={description}
+          disabled={pending}
+          {...descriptionField.editorProps}
+        />
         {errorFor("description_content")}
-        <input type="hidden" name={projectFormFields.objectives_content} value={content.objectives} />
-        <RichTextEditor projectId={project?.id} imageStaging={imageStaging} onBusyChange={(value) => setUploading((previous) => ({ ...previous, objectives: value }))} label={t("objectives")} initial={objectives} disabled={pending || disabled} onChange={(value, valid) => { setPendingImages(false); setContent((previous) => ({ ...previous, objectives: value, objectivesValid: valid })); }} />
+        <input type="hidden" name={projectFormFields.objectives_content} value={objectivesField.value ?? ""} />
+        <RichTextEditor
+          projectId={project?.id}
+          imageStaging={imageStaging}
+          label={t("objectives")}
+          initial={objectives}
+          disabled={pending}
+          {...objectivesField.editorProps}
+        />
         {errorFor("objectives_content")}
-        <div><label htmlFor="repository-url">{t("repository")}</label><input id="repository-url" name={projectFormFields.repository_url} type="url" maxLength={2048} value={details.repository} onChange={(event) => setDetails((previous) => ({ ...previous, repository: event.target.value }))} className={control} aria-invalid={Boolean(state.errors?.repository_url)} aria-describedby="repository-help" /><p id="repository-help" className="mt-1 text-sm">{t("repositoryHelp")}</p>{errorFor("repository_url")}</div>
+        <div><label htmlFor="repository-url">{t("repository")}</label><input id="repository-url" name={projectFormFields.repository_url} type="url" maxLength={2048} value={details.repository} onChange={(event) => setDetails((previous) => ({ ...previous, repository: event.target.value }))} className={control} aria-invalid={Boolean(state.errors?.repository_url)} aria-describedby={state.errors?.repository_url ? "repository-help repository_url-error" : "repository-help"} /><p id="repository-help" className="mt-1 text-sm">{t("repositoryHelp")}</p>{errorFor("repository_url")}</div>
         <div>
           <label htmlFor="project-status">{t("status")}</label>
           <select id="project-status" name={projectFormFields.status} value={status} onChange={(event) => setStatus(projectStatusSchema.parse(event.target.value))} className={`${control} ${selectStyles.select}`} aria-invalid={Boolean(state.errors?.status)} aria-describedby={state.errors?.status ? "status-error" : undefined}>
@@ -90,7 +104,7 @@ export function ProjectForm({ project, description, objectives, formId, onStatus
         <div className="rounded-2xl border border-border/20 bg-surface-warm/40 p-4">
           <div className="flex items-center justify-between gap-4">
             <label htmlFor="project-published">{t("visibility")}</label>
-            <button id="project-published" type="button" role="switch" aria-checked={published} aria-describedby="project-visibility-help" aria-invalid={Boolean(state.errors?.is_published)} onClick={() => setPublished(!published)} className="project-visibility-switch" data-state={published ? "checked" : "unchecked"}>
+            <button id="project-published" type="button" role="switch" aria-checked={published} aria-describedby={state.errors?.is_published ? "project-visibility-help is_published-error" : "project-visibility-help"} aria-invalid={Boolean(state.errors?.is_published)} onClick={() => setPublished(!published)} className="project-visibility-switch" data-state={published ? "checked" : "unchecked"}>
               <span aria-hidden="true" className="project-visibility-thumb" />
             </button>
           </div>
@@ -101,7 +115,7 @@ export function ProjectForm({ project, description, objectives, formId, onStatus
         <div className="rounded-2xl border border-border/20 bg-surface-warm/40 p-4">
           <div className="flex items-center justify-between gap-4">
             <label htmlFor="project-hidden">{t("hidden")}</label>
-            <button id="project-hidden" type="button" role="switch" aria-checked={hidden} aria-describedby="project-hidden-help" aria-invalid={Boolean(state.errors?.is_hidden)} onClick={() => setHidden(!hidden)} className="project-visibility-switch" data-state={hidden ? "checked" : "unchecked"}>
+            <button id="project-hidden" type="button" role="switch" aria-checked={hidden} aria-describedby={state.errors?.is_hidden ? "project-hidden-help is_hidden-error" : "project-hidden-help"} aria-invalid={Boolean(state.errors?.is_hidden)} onClick={() => setHidden(!hidden)} className="project-visibility-switch" data-state={hidden ? "checked" : "unchecked"}>
               <span aria-hidden="true" className="project-visibility-thumb" />
             </button>
           </div>

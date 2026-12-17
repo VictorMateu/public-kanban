@@ -86,8 +86,11 @@ test("browser image persistence across creation, reload, editing and visibility"
       await click('dialog:modal button[type=submit]');
     };
     const getProject = async (projectSlug = slug) => {
-      const result = await admin.from("projects").select("*").eq("slug", projectSlug).single();
-      assert.equal(result.error, null); assert.ok(result.data); return result.data;
+      const result = await admin.from("projects").select("id, slug, updated_at, description, description_content, objectives_content, is_published, status, is_hidden").eq("slug", projectSlug).single();
+      assert.equal(result.error, null); assert.ok(result.data);
+      const reason = await admin.rpc("project_cancellation_reasons", { project_ids: [result.data.id] }).single();
+      assert.equal(reason.error, null); assert.ok(reason.data);
+      return { ...result.data, cancellation_reason: reason.data.cancellation_reason };
     };
     const assetsFor = async (id: string) => {
       const result = await admin.from("project_assets").select("*").eq("project_id", id);
@@ -194,6 +197,13 @@ test("browser image persistence across creation, reload, editing and visibility"
       await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Home", code: "Home", windowsVirtualKeyCode: 36, modifiers: 2 });
       await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Home", code: "Home", windowsVirtualKeyCode: 36, modifiers: 2 });
       await send("Input.insertText", { text: "Text added after the image upload. " });
+      await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Home", code: "Home", windowsVirtualKeyCode: 36, modifiers: 10 });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Home", code: "Home", windowsVirtualKeyCode: 36, modifiers: 10 });
+      await click('dialog:modal button[aria-label="Add link"]');
+      await fill('dialog:modal .editor-shell input[type=url]', "https://example.com/fixture");
+      await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+      await waitFor(() => truth(`Boolean(document.querySelector('dialog:modal [contenteditable=true] a[href="https://example.com/fixture"]'))`), "Enter links the selection without submitting the form");
       await submit();
       const project = await saved(slug, 3);
       assert.notEqual(project.updated_at, beforeEdit.updated_at);
@@ -329,6 +339,12 @@ test("browser image persistence across creation, reload, editing and visibility"
       assert.equal(uploads.length, initialUploads, "Creation preview stays local until explicit save");
       assert.equal(await truth('function(message) { return [...document.querySelectorAll("dialog:modal [role=status]")].some(el=>el.textContent===message); }', [editorMessages.imageStaged]), true, "Local staging is distinct from a completed upload");
       await chooseFile(1);
+      await chooseFile(0);
+      await submit();
+      await waitFor(() => truth('document.activeElement===document.querySelectorAll("dialog:modal input[type=file]")[0]'), "description takes focus when both fields have pending files");
+      const firstPendingId = z.string().parse(await evaluate('document.activeElement.id'));
+      await click(`div[role=group]:has([id=${JSON.stringify(firstPendingId)}]) button:last-of-type`);
+      assert.equal(await truth('document.querySelectorAll("dialog:modal input[type=file]")[1].files.length===1'), true, "clearing the description preserves the objectives selection");
       await submit();
       await waitFor(() => truth('function(message) { return document.querySelector("dialog:modal [role=alert]")?.textContent===message; }', [sourceMessages.ProjectForm.pendingImages]), "creation does not silently discard a second selected file");
       assert.equal(await truth('document.activeElement===document.querySelectorAll("dialog:modal input[type=file]")[1]'), true, "The pending file receives focus");
@@ -347,6 +363,12 @@ test("browser image persistence across creation, reload, editing and visibility"
       const selectStatus = async (status: string) => {
         await evaluate('function(status) { const select=document.querySelector("#project-status"); select.value=status; select.dispatchEvent(new Event("change",{bubbles:true})); }', [status]);
       };
+      await fill("#repository-url", "http://example.com/insecure");
+      await submit();
+      await waitFor(() => truth('Boolean(document.querySelector(\"#repository-url[aria-invalid=true][aria-describedby~=repository_url-error]\") && document.getElementById("repository_url-error"))'), "repository validation links the error to the field");
+      await evaluate('document.querySelector("#repository-url").select()');
+      await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Backspace", windowsVirtualKeyCode: 8 });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Backspace", windowsVirtualKeyCode: 8 });
       await selectStatus("cancelled");
       await waitFor(() => truth('Boolean(document.querySelector("textarea[name=cancellation_reason]"))'), "cancellation reason appears");
       await submit();

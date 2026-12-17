@@ -5,9 +5,9 @@ import { cache, Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { readRichText, richTextToPlainText } from "../../../lib/projects/rich-text";
 import { ProjectBoard } from "../../../components/projects/project-board";
-import { getAdministrator } from "../../../lib/auth/server";
+import { getRenderAdminClient } from "../../../lib/auth/render";
 import { ProjectInformation } from "../../../components/projects/project-information";
-import { RichTextContent } from "../../../components/projects/rich-text-content";
+import { RichTextContent } from "../../../components/editor/rich-text-content";
 import { getManagedProjectBySlug, getPublishedProjectBySlug } from "../../../lib/projects/queries";
 import { isProjectSlug } from "../../../lib/projects/slug";
 import { ENABLED_QUERY_FLAG, PROJECT_SAVED_PARAM } from "../../../lib/projects/urls";
@@ -42,7 +42,7 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
       </main>
     );
   }
-  const administrator = Boolean(await getAdministrator());
+  const administrator = Boolean(await getRenderAdminClient());
   const project = administrator ? await getManagedProjectBySlug(slug) : await getProject(slug);
   const form = await getTranslations("ProjectForm");
   const information = await getTranslations("ProjectInformation");
