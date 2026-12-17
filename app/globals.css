@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  --palette-pine: #294d3f;
   --palette-cream: #faf4ee;
   --palette-peach: #ebcdbb;
   --palette-honey: #e8b66d;
@@ -25,6 +26,7 @@
   --font-sans: var(--font-handlee), cursive;
   --font-heading: var(--font-dancing-script), cursive;
   --shadow-panel: 0 12px 32px color-mix(in srgb, var(--palette-espresso) 12%, transparent);
+  --color-pine: var(--palette-pine);
   --color-background: var(--palette-cream);
   --color-foreground: var(--palette-espresso);
   --color-surface: var(--palette-cream);
@@ -72,6 +74,7 @@
   --workspace-inset: clamp(0.5rem, 1vw, 1rem);
   --workspace-sidebar-width: 19rem;
   --workspace-ambient:
+    url("/illustrations/valley.svg") center bottom / 100% min(50svh, 42rem) no-repeat,
     radial-gradient(ellipse at 85% 10%, color-mix(in srgb, var(--palette-honey) 45%, transparent), transparent 55%),
     radial-gradient(ellipse at 10% 90%, color-mix(in srgb, var(--palette-espresso) 12%, transparent), transparent 60%);
 
@@ -79,12 +82,11 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   min-height: 100svh;
-  background-color: var(--palette-peach);
-  background-image: var(--workspace-ambient);
+  background: var(--workspace-ambient), var(--palette-peach);
 }
 
 .workspace-sidebar {
-  --workspace-sidebar-surface: linear-gradient(155deg, var(--palette-peach), var(--palette-peach-soft));
+  --workspace-sidebar-surface: linear-gradient(155deg, var(--palette-cream), var(--palette-peach-soft) 64%, var(--palette-sage));
 
   display: flex;
   flex-direction: column;
@@ -192,10 +194,8 @@
   .workspace-stage {
     grid-template-columns: calc(var(--workspace-sidebar-width) + var(--workspace-inset)) minmax(0, 1fr);
     grid-template-rows: auto;
-    background-image: url("/illustrations/garden-branch.svg"), var(--workspace-ambient);
-    background-position: top right, center, center;
-    background-repeat: no-repeat;
-    background-size: clamp(14rem, 24vw, 23rem) auto, auto, auto;
+    background: url("/illustrations/garden-branch.svg") top right / clamp(14rem, 24vw, 23rem) auto no-repeat,
+      var(--workspace-ambient), var(--palette-peach);
   }
 
   .workspace-sidebar {
@@ -261,7 +261,7 @@
   animation: project-dialog-arrive 420ms cubic-bezier(.22, 1, .36, 1);
 }
 .project-dialog::backdrop {
-  backdrop-filter: blur(3px);
+  backdrop-filter: blur(7px);
   animation: project-backdrop-arrive 320ms ease-out;
 }
 @keyframes project-dialog-arrive {
@@ -276,15 +276,16 @@
 .project-primary-action, .project-secondary-action {
   min-height: 2.75rem;
   border: 1px solid color-mix(in srgb, var(--palette-espresso) 30%, transparent);
-  border-radius: .9rem;
+  border-radius: 2rem;
   padding: .625rem 1.25rem;
-  background: var(--palette-honey);
-  color: var(--palette-espresso);
+  background: var(--palette-pine);
+  color: var(--palette-cream);
   box-shadow: 0 2px 5px color-mix(in srgb, var(--palette-espresso) 6%, transparent);
   transition: background-color 180ms ease, box-shadow 180ms ease;
 }
-.project-secondary-action { background: var(--palette-cream); box-shadow: none; }
+.project-secondary-action { color: var(--palette-espresso); background: var(--palette-cream); box-shadow: none; }
 .project-primary-action:hover:not(:disabled), .project-secondary-action:hover:not(:disabled) {
+  color: var(--palette-espresso);
   background: color-mix(in srgb, var(--palette-honey) 65%, var(--palette-cream));
   box-shadow: 0 3px 9px color-mix(in srgb, var(--palette-espresso) 10%, transparent);
 }
@@ -379,4 +380,74 @@ input:focus-visible + .project-visibility-switch { outline: 2px solid var(--pale
 @media (prefers-reduced-motion: reduce) {
   .project-dialog[open], .project-dialog::backdrop { animation: none; }
   .project-primary-action, .project-secondary-action, .project-visibility-switch, .project-visibility-thumb, .editor-shell, .editor-tool { transition: none; }
+}
+
+.garden-banner {
+  padding: 1.25rem 1.25rem calc(1rem + 40cqi);
+  border: 1px solid color-mix(in srgb, var(--palette-espresso) 14%, transparent);
+  border-radius: 1.75rem;
+  background:
+    linear-gradient(var(--palette-cream) calc(100% - 46cqi), transparent calc(100% - 32cqi)),
+    url("/illustrations/glasshouse.svg") right bottom / 110% auto no-repeat,
+    var(--palette-cream);
+  box-shadow: var(--shadow-panel);
+}
+
+@container (width >= 38rem) {
+  .garden-banner {
+    padding: clamp(1.25rem, 2.6cqi, 2.5rem) 46% clamp(1.25rem, 2.6cqi, 2.5rem) 3cqi;
+    min-height: 24cqi;
+    align-content: center;
+    justify-content: center;
+    background:
+      linear-gradient(90deg, var(--palette-cream) 45%, transparent 72%),
+      linear-gradient(var(--palette-cream) calc(100% - 26cqi), transparent calc(100% - 22cqi)),
+      url("/illustrations/glasshouse.svg") right bottom / 61% auto no-repeat,
+      var(--palette-cream);
+  }
+}
+
+.workspace-sidebar nav a[aria-current] {
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--palette-cream) 48%, transparent),
+    0 3px 0 color-mix(in srgb, var(--palette-espresso) 22%, transparent);
+}
+
+.workspace-sidebar nav a[aria-current]::after {
+  content: "";
+  margin-left: auto;
+  width: 1rem;
+  height: 0.65rem;
+  border-radius: 100% 0;
+  background: currentColor;
+  transform: rotate(-15deg);
+}
+
+.garden-robin {
+  display: block;
+  width: min(100%, 12rem);
+  aspect-ratio: 2;
+  margin: 0 auto 1rem;
+  background: url("/illustrations/robin.svg") center / contain no-repeat;
+}
+
+.garden-login::before {
+  content: "";
+  display: block;
+  aspect-ratio: 3;
+  border-radius: 1rem;
+  margin-bottom: 1rem;
+  background: url("/illustrations/glasshouse.svg") center 65% / cover;
+}
+
+.project-dialog {
+  box-shadow: 0 1.5rem 5rem color-mix(in srgb, var(--palette-espresso) 38%, transparent);
+}
+
+.project-dialog > div:first-child {
+  background-image: linear-gradient(110deg, var(--palette-sage), var(--palette-honey-soft));
+}
+
+.project-dialog .project-close-icon {
+  background-color: var(--palette-cream);
+  border: 1px solid color-mix(in srgb, var(--palette-espresso) 30%, transparent);
 }

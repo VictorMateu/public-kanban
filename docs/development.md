@@ -170,7 +170,7 @@ The dependency graph is available: PR Dependency Review succeeded and the defaul
 
 ## Shared UI colors
 
-`app/globals.css` is the single source for the cozy palette. `:root` stores the eight `--palette-*` values; Tailwind's `@theme inline` maps them to roles that components can use without repeating color values. Keeping the palette in CSS avoids a JavaScript theme object, client provider or additional dependency.
+`app/globals.css` is the single source for the cozy palette. `:root` stores the nine `--palette-*` values; Tailwind's `@theme inline` maps them to roles that components can use without repeating color values. Keeping the palette in CSS avoids a JavaScript theme object, client provider or additional dependency.
 
 | Role / Tailwind utilities | Palette color |
 | --- | --- |
@@ -178,6 +178,7 @@ The dependency graph is available: PR Dependency Review succeeded and the defaul
 | `bg-surface` | Cream surface |
 | `bg-surface-secondary` | Peach secondary surface |
 | `bg-accent`, `text-accent-foreground` | Honey accent, espresso text |
+| `bg-pine`, `text-surface` | Pine actions and active navigation with cream text |
 | `bg-positive`, `text-positive-foreground` | Sage positive treatment, espresso text |
 | `bg-surface-warm` | Soft peach surface tint |
 | `bg-surface-highlight` | Soft honey surface tint |
@@ -547,7 +548,7 @@ TypeScript enables `strict` and `noUncheckedIndexedAccess`. ESLint uses TypeScri
 
 Sharp 0.35.5 is a server-only dependency approved on 2026-11-14. Browser Canvas and delivery transformations do not replace authoritative input checks. Native libvips adds platform-specific binaries and processing overhead. The original Windows x64 measurement with Next.js 16.4.3 was 20,877,131 bytes uncompressed for sharp and @img/sharp-win32-x64 combined, not the full dependency closure or deployment size. Sharp is not shipped to the browser. Production artifact size, CPU and peak memory were not measured.
 
-Tiptap React, PM and StarterKit are direct dependencies pinned together at 3.35.1. Update them together because React and StarterKit require matching versions of Core and PM. No Tiptap hosted service, collaboration package, shadcn/ui adoption or separate backend is introduced. The custom image node stores only an asset UUID and required alternative text; external HTML image sources are not imported. The editor extension schema and the Zod persistence schema are tested together. Recursive list types are explicit only at the recursive boundary; document, leaf, mark and form types are inferred from Zod.
+Tiptap React, PM and StarterKit are direct dependencies pinned together at 3.35.2. Update them together because React and StarterKit require matching versions of Core and PM. No Tiptap hosted service, collaboration package, shadcn/ui adoption or separate backend is introduced. The custom image node stores only an asset UUID and required alternative text; external HTML image sources are not imported. The editor extension schema and the Zod persistence schema are tested together. Recursive list types are explicit only at the recursive boundary; document, leaf, mark and form types are inferred from Zod.
 
 Project Server Actions validate input, authorization and ready asset ownership. Updates compare updated_at to reject stale changes. Creation and editing use explicit saves. Public metadata uses plain text, never authored HTML.
 
