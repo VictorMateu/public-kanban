@@ -297,6 +297,7 @@
     "empty": "No supporting information has been added yet."
   },
   "Overview": {
+    "loading": "Loading project and task activity…",
     "title": "Ideas taking root",
     "description": "My projects, the tasks that shape them, and a glimpse of what I am building.",
     "personalWebsite": "My personal website",

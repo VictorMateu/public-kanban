@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { mutateTaskComment } from "../../app/projects/comment-actions";
 import { commentPageSchema, type CommentMutation, type CommentPage, type CommentResult, type TaskComment } from "../../lib/tasks/comment-schemas";
 import { EditorLoading } from "../editor/editor-loading";
+import { Skeleton, TextSkeleton } from "../shared/skeleton";
 import { RichTextContent } from "../editor/rich-text-content";
 
 const TaskCommentForm = dynamic(() => import("./task-comment-form").then((module) => module.TaskCommentForm), {
@@ -121,7 +122,12 @@ export function TaskComments({ taskId, preview = false, management, onCountChang
       {loadFailed ? <div>
         <p role="alert">{t("loadFailed")}</p>
         <button type="button" className="project-secondary-action mt-2" onClick={() => { heading.current?.focus(); reload(); }}>{t("retry")}</button>
-      </div> : !page ? <p role="status">{t("loading")}</p> : <>
+      </div> : !page ? (
+        <Skeleton label={t("loading")} className="space-y-3">
+          <TextSkeleton />
+          <TextSkeleton />
+        </Skeleton>
+      ) : <>
         {page.next && <button type="button" className="project-secondary-action"
           disabled={loadingOlder || pending || uploading || Boolean(editor || confirmDelete)} onClick={() => void loadOlder()}>
           {t(loadingOlder ? "loading" : "loadOlder")}

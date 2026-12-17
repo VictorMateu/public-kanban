@@ -22,6 +22,10 @@ The navigation browser test runs three anonymous desktop trips from Overview to 
 
 With selective board prefetching, a local Edge run against the production build passed all nine transitions (9.3–84 ms). Treat the budget as a regression target for prepared routes. Early clicks, slow devices, stale entries, mobile and authenticated sessions need independent measurement.
 
+## Loading states
+
+Local Edge checks with delayed Supabase reads covered Overview, Projects and board loading at 1440 × 900 and 375 × 812. The placeholder shapes had no focusable controls, respected reduced motion and caused no horizontal document overflow. Desktop screenshots were inspected. The browser navigation budget applies to real content, including the seven Overview metrics after streaming. The initial HTML can carry those metrics outside the main element until React inserts them.
+
 ## Session renewal
 
 The refresh proxy matches /, /admin, /projects and /project-images, including descendants of the three named routes. AppShell reads the session after the proxy. The HTTP suite verifies expired access with an invalid refresh token on Overview and Projects. Both responses must clear cookies, prevent caching and omit owner controls.

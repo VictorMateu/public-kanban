@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { KanbanColumn } from "../../lib/columns/queries";
 import { archivePageSchema, type ArchivePage } from "../../lib/tasks/archive";
 import { Dialog } from "../shared/dialog";
+import { Skeleton, TextSkeleton } from "../shared/skeleton";
 import { TaskDetail } from "./task-detail";
 
 type ArchiveProps = { projectId: string; columns: KanbanColumn[] };
@@ -121,17 +122,19 @@ function ArchiveList({ projectId, columns }: ArchiveProps) {
           <ArchiveItem key={task.id} task={task} columns={columns} />
         ))}
       </ul>
-      <p role="status" className="text-sm">
-        {loading
-          ? t("archiveLoading")
-          : status === "error"
-            ? t("archiveUnavailable")
-            : !tasks.length
-              ? t("archiveEmpty")
-              : !next
-                ? t("archiveEnd")
-                : null}
-      </p>
+      {loading && !tasks.length ? (
+        <Skeleton label={t("archiveLoading")} className="space-y-2">
+          <TextSkeleton compact />
+          <TextSkeleton compact />
+          <TextSkeleton compact />
+        </Skeleton>
+      ) : (
+        <p role="status" className="text-sm">
+          {loading && t("archiveLoading")}
+          {status === "error" && t("archiveUnavailable")}
+          {status === "ready" && !next && t(tasks.length ? "archiveEnd" : "archiveEmpty")}
+        </p>
+      )}
       {(next || status === "error" || status === "loading") && (
         <button
           ref={more}

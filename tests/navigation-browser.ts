@@ -63,7 +63,8 @@ test("public navigation shows prefetched content within 100 ms", async (t) => {
       }
       await measure("Board", "main article a", "[data-task-scroll]");
       assert.deepEqual(await boardRequests(), [board]);
-      await measure("Overview", 'nav a[href="/"]', "#overview-tasks");
+      await measure("Overview", 'nav a[href="/"]', "main #overview-tasks");
+      assert.equal(await evaluate('document.querySelectorAll("main dd").length'), 7);
     }
     assert.equal(await evaluate(`performance.getEntriesByType("resource").some(entry =>
       /^\\/(task-comments|task-archive)\\//.test(new URL(entry.name).pathname))`), false);

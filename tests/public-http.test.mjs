@@ -41,9 +41,8 @@ async function page(path, headers = {}) {
 
 function overviewCounts(result) {
   assert.equal(result.status, 200);
-  const main = result.renderedHtml.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1];
-  assert.ok(main);
-  const counts = [...main.matchAll(/<dd\b[^>]*>([\s\S]*?)<\/dd>/g)].map(([, value]) => {
+  assert.match(result.renderedHtml, /<main\b/);
+  const counts = [...result.renderedHtml.matchAll(/<dd\b[^>]*>([\s\S]*?)<\/dd>/g)].map(([, value]) => {
     const text = htmlText(value);
     assert.match(text, /^\d[\d,]*$/);
     return Number(text.replaceAll(",", ""));

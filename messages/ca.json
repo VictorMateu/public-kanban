@@ -296,6 +296,7 @@
     "empty": "Encara no s’ha afegit informació addicional."
   },
   "Overview": {
+    "loading": "Carregant l’activitat de projectes i tasques…",
     "title": "Idees que van creixent",
     "description": "Els meus projectes, les tasques que els donen forma i una mirada al que vaig construint.",
     "personalWebsite": "La meva web personal",

@@ -296,6 +296,7 @@
     "empty": "Todavía no se ha añadido información adicional."
   },
   "Overview": {
+    "loading": "Cargando la actividad de proyectos y tareas…",
     "title": "Ideas que van creciendo",
     "description": "Mis proyectos, las tareas que les dan forma y un vistazo a lo que voy construyendo.",
     "personalWebsite": "Mi web personal",
