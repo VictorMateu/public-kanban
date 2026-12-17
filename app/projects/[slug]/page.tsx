@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { readRichText, richTextToPlainText } from "../../../lib/projects/rich-text";
-import { ProjectBoard } from "../../../components/projects/project-board";
+import { BoardSkeleton, ProjectBoard } from "../../../components/projects/project-board";
 import { getRenderAdminClient } from "../../../lib/auth/render";
 import { ProjectInformation } from "../../../components/projects/project-information";
 import { RichTextContent } from "../../../components/editor/rich-text-content";
@@ -83,7 +83,7 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
       {administrator && saved === ENABLED_QUERY_FLAG && <p role="status" className="sr-only">{form("saved")}</p>}
       <section aria-labelledby="board-heading" className="mt-3 flex min-h-0 flex-1 flex-col border-t border-border/20 pt-3 sm:max-lg:mt-4 sm:max-lg:pt-4">
         <h2 id="board-heading" className="sr-only">{t("board")}</h2>
-        <Suspense fallback={<p role="status" className="rounded-xl border border-border/20 bg-surface p-8 text-foreground">{t("loading")}</p>}>
+        <Suspense fallback={<BoardSkeleton label={t("loading")} />}>
           <ProjectBoard projectId={project.id} administrator={administrator} />
         </Suspense>
       </section>

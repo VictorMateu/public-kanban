@@ -6,6 +6,7 @@ Use the [development guide](development.md) for setup and the [product record](p
 
 | Check | Prerequisites and scope |
 | --- | --- |
+| `node --test tests/navigation-browser.ts` | Run separately against a local production build with local Supabase and at least one published, non-hidden board. Uses the same loopback environment and Chromium executable as the task browser suite. No writes. |
 | npm run lint; npm run typecheck; npm test; npm run build | Locked dependencies. No database required. The build retrieves fonts. |
 | supabase test db --local | Fresh disposable database only. The suite aborts before fixture setup if users or projects exist. Fixed identities and temporary authorization are approved for disposable CI, not a populated owner instance. |
 | tests/project-content-db.sql, tests/project-management-db.sql, tests/task-comments-db.sql | Inspect first. Use local psql with ON_ERROR_STOP and an existing administrator; fixtures roll back. Not part of npm test or the disposable pgTAP command. |
@@ -14,6 +15,16 @@ Use the [development guide](development.md) for setup and the [product record](p
 | Visual and keyboard review | Check desktop and mobile, translations, zoom, focus, reduced motion and empty, loading, unavailable and error states. Record actual observations separately. |
 
 Never reset a populated instance or create users to make a check pass. Run fixture suites sequentially and remove only that run's identified fixtures. See [database rules](../AGENTS.md#database-operations-and-external-services).
+
+## Navigation timing
+
+The navigation browser test runs three anonymous desktop trips from Overview to the catalog, the first linked board and back. It checks that displaying cards alone fetches no boards, focusing a link fetches only its board and navigation never fetches comments or archived tasks. It adds 120 ms of network latency and allows 1.2 seconds for prefetching before each click. It checks for a rendered project link, board columns or task metrics on an animation frame within 100 ms of the click. This approximates content availability and does not measure final pixel presentation, image completion or the initial page load.
+
+With selective board prefetching, a local Edge run against the production build passed all nine transitions (9.3–84 ms). Treat the budget as a regression target for prepared routes. Early clicks, slow devices, stale entries, mobile and authenticated sessions need independent measurement.
+
+## Loading states
+
+Local Edge checks with delayed Supabase reads covered Overview, Projects and board loading at 1440 × 900 and 375 × 812. The placeholder shapes had no focusable controls, respected reduced motion and caused no horizontal document overflow. Desktop screenshots were inspected. The browser navigation budget applies to real content, including the seven Overview metrics after streaming. The initial HTML can carry those metrics outside the main element until React inserts them.
 
 ## Session renewal
 

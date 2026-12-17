@@ -1,5 +1,20 @@
 @import "tailwindcss";
 
+/* Reserve space immediately, but skip the flash on fast responses. */
+.loading-skeleton {
+  animation: skeleton-reveal 160ms ease-out 150ms backwards;
+}
+
+@keyframes skeleton-reveal {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-skeleton {
+    animation-duration: 0s;
+  }
+}
+
 :root {
   --palette-pine: #294d3f;
   --palette-cream: #faf4ee;

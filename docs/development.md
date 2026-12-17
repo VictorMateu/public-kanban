@@ -284,11 +284,27 @@ See [ADR 0003](adr/0003-interface-internationalization.md) for the decision and 
 
 Overview (/) and the Projects catalog (/projects) share the root layout. The board uses /projects/[slug]. Public reads are anonymous; React.cache shares the public project lookup between the page and metadata within a request, never between sessions.
 
+### Navigation prefetching
+
+In production builds, the sidebar lets Next.js prefetch the full Overview and Projects routes when their links are in view, skipping the current route. These two frequent destinations have a bounded cost.
+
+A project card starts with prefetching disabled. Focus or a non-touch pointer entering the link enables full prefetching for that card while Next.js considers it in view. This limits speculative board queries as the catalog grows. Touch scrolling alone does not opt in. Hidden projects in the public catalog still have no board link.
+
+Opening a task requests its comment count. Opening the Comments tab loads the thread. Archive pages and editing forms load on demand. No additional application cache or dependency is required.
+
+Prefetching trades extra requests, database reads and browser memory for lower click latency. A quick tap can arrive before data is ready. Prefetched data can also age before use. Check freshness after publication, task, language and session changes. See [navigation timing](validation.md#navigation-timing) for the performance budget and its limits.
+
+### Request scope and access
+
 Server Components use `getRenderAdminClient` to share a verified Supabase client within one React render. Managed reads require that same client via `requireRenderAdminClient`. The client is returned only after Auth verifies the user and `is_admin` succeeds. Never persist this result across requests. The proxy, Server Actions and Route Handlers verify access independently. Database permissions and RLS still apply to every query.
 
 Project 404s use the root not-found renderer to work around an empty initial HTML response from the segment-level boundary. For project-detail GET and HEAD requests, Proxy checks the slug and queries only the project ID: first anonymously, then through the existing administrator check if an authenticated session could see a private project. A confirmed miss is marked for a relative internal rewrite to an unmatched path, so Next.js returns HTTP 404 with the shared layout and localized project message at the original URL. The marker selects presentation only; Proxy strips an incoming marker on project requests. Page, action and database authorization remain in place. If visibility cannot be determined, the request proceeds to the existing page rather than reporting a false 404; without Supabase configuration, valid slugs retain the unavailable view. This adds an ID lookup on ordinary project navigations but avoids changing dependencies, status codes or access rules. Reassess the workaround when upgrading Next.js and keep the initial-HTML regression tests.
 
-Project and task loading uses `Suspense` in the retained listing and board. The board does not start streaming until publication has been checked, preserving the 404 response for unavailable projects. The owner selected a shared application layout without a public/private route group: `app/layout.tsx` now supplies the sidebar shell for all pages, including sign-in. The home and project routes live directly under `app/`, and `app/error.tsx` handles page errors within that layout. URLs remain unchanged. `app/admin/layout.tsx` retains only its metadata and search-indexing restrictions; `/admin` remains an authorization-checked compatibility route that redirects the owner to Overview; anonymous visitors still go to `/admin/login`.
+Overview metrics, the catalog and board columns stream through `Suspense`. The board waits for the publication check before streaming to preserve the 404 response for unavailable projects. The initial comment history, archive and dynamically imported forms use the same loading treatment. Pagination keeps existing entries visible.
+
+Skeletons reserve space immediately. The shapes appear after 150 ms and are hidden from assistive technology. A separate localized status announces loading. Reduced motion removes the fade.
+
+The owner selected a shared application layout without a public/private route group: `app/layout.tsx` now supplies the sidebar shell for all pages, including sign-in. The home and project routes live directly under `app/`, and `app/error.tsx` handles page errors within that layout. URLs remain unchanged. `app/admin/layout.tsx` retains only its metadata and search-indexing restrictions; `/admin` remains an authorization-checked compatibility route that redirects the owner to Overview; anonymous visitors still go to `/admin/login`.
 
 Overview activity and metrics report unavailable rather than zero if their data cannot be loaded. The shared shell retains its existing administrator check. Retained data views report unavailable configuration rather than treating it as an empty response. An actual empty response from Supabase produces the appropriate empty-project, empty-column or empty-task state in those views. Query errors show a generic message and allow another attempt.
 

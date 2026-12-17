@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BoardLink } from "./board-link";
 import { useTranslations } from "next-intl";
 import type { ListedProject } from "../../lib/projects/queries";
 import type { ProjectStatus } from "../../lib/projects/schemas";
@@ -43,10 +43,9 @@ export function ProjectCard({ project, showVisibility = false, cancellationReaso
       </div>
       <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
         {slug ? (
-          <Link href={"/projects/" + encodeURIComponent(slug)} aria-labelledby={`${headingId} ${actionId}`}
-            className="rounded-md after:absolute after:inset-0 after:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+          <BoardLink href={"/projects/" + encodeURIComponent(slug)} labelledBy={`${headingId} ${actionId}`}>
             {heading}
-          </Link>
+          </BoardLink>
         ) : heading}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
           {reason ? <ProjectCancellationDialog projectName={project.name} reason={reason} badgeClassName={statusBadge} />
