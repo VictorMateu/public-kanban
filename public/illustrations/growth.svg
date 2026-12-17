@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 140" fill="none" stroke="#674931" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="pot">
+      <ellipse cx="80" cy="126" rx="50" ry="5" fill="#795335" opacity=".24" stroke="none"/>
+      <path d="M56 87h48l-8 38H64Z" fill="#d7855c"/>
+      <path d="M63 101q17 7 34 0" stroke="#ffe8b9"/>
+      <path d="M53 82q28-16 54 0" fill="#66402f"/>
+      <rect x="51" y="81" width="58" height="11" rx="3" fill="#f3a978"/>
+      <path d="M76 110q2-4 4 0 2-4 4 0 0 3-4 6-4-3-4-6Z" fill="#fff1bc" stroke="none"/>
+    </g>
+    <g id="leaves">
+      <path d="M80 81V53" />
+      <path fill="#91aa5b" d="M80 66Q55 67 52 45q24-2 28 21Z"/>
+      <path fill="#619359" d="M80 56q2-24 31-23-8 26-31 23Z"/>
+      <path d="m80 66-14-12m14 2 17-13"/>
+    </g>
+    <path id="shine" fill="#e5a331" stroke="none" d="M0-12Q1-1 9 0Q1 1 0 12Q-1 1-9 0Q-1-1 0-12"/>
+  </defs>
+  <use href="#pot"/>
+  <path d="M81 64q-18-8-4-23 17 10 4 23Z" fill="#b57538"/>
+  <path d="m62 51-6-4m40 5 7-6m-20-15 2-6"/>
+  <g transform="translate(160)">
+    <use href="#pot"/><use href="#leaves"/><use href="#shine" x="48" y="26"/>
+  </g>
+  <g transform="translate(320)">
+    <use href="#pot"/><use href="#leaves"/>
+    <path d="M80 56q1-19-7-25"/>
+    <path d="M74 41Q54 41 59 17q8 2 11 8 3-10 12-11 7 21-8 27Z" fill="#ed9364"/>
+    <path d="M76 42Q61 47 57 32q13 0 19 10Z" fill="#89a450"/>
+    <use href="#shine" x="110" y="16"/>
+  </g>
+  <g transform="translate(480)">
+    <use href="#pot"/><use href="#leaves"/>
+    <path d="M80 65V30"/>
+    <path fill="#fff4c4" d="M69 21C66 1 91 0 90 21c21-9 26 15 6 16 15 18-9 28-16 9-9 19-30 6-16-9-23-3-13-27 5-16Z"/>
+    <circle cx="80" cy="30" r="10" fill="#f0aa3c"/>
+    <use href="#shine" x="38" y="42"/><use href="#shine" x="123" y="20"/><use href="#shine" x="112" y="68"/>
+  </g>
+</svg>
