@@ -29,8 +29,8 @@ export async function ProjectList() {
   const t = await getTranslations("Home");
   const administrator = Boolean(await getRenderAdminClient());
   return (
-    <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-5 pt-7 pb-12 sm:px-10 sm:pt-10">
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 @container px-5 pt-7 pb-12 sm:px-10 sm:pt-10">
+      <header className="garden-banner flex flex-col items-start gap-4">
         <div>
           <h1 className="text-4xl text-balance sm:text-5xl">{t("projects")}</h1>
           <p className="mt-2 max-w-2xl text-lg leading-relaxed text-pretty text-foreground/90">{t("introduction")}</p>

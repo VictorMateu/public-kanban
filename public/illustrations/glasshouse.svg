@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 260">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#f3bd96"/><stop offset=".65" stop-color="#fff1bc"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".2" y2="1">
+      <stop stop-color="#fff8ca"/><stop offset=".6" stop-color="#ffce71"/><stop offset="1" stop-color="#da8349"/>
+    </linearGradient>
+    <g id="pine">
+      <path d="M0 0L-12 34l6-3-14 26 10-3-17 30 27-4 26 4-16-30 9 3L6 31l6 3Z"/>
+      <path d="M0 7v74l25 3-15-30 9 3L6 31l6 3Z" fill="#573e36" opacity=".18"/>
+    </g>
+    <g id="sprig">
+      <path d="M0 0Q-2-26 7-44" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path fill="currentColor" d="M0-8Q-15-10-14-26Q0-24 0-8M1-13Q5-29 17-28Q16-16 1-13M3-26Q-11-32-7-43Q5-39 3-26M5-35Q4-51 16-54Q19-42 5-35"/>
+    </g>
+    <g id="flowers">
+      <use href="#sprig" color="#8f9b58"/>
+      <use href="#sprig" transform="rotate(42) scale(.8)" color="#c6bf71"/>
+      <circle cx="-9" cy="-37" r="6" fill="#f99762"/><circle cx="-9" cy="-37" r="2" fill="#ffe998"/>
+      <circle cx="18" cy="-32" r="4" fill="#fff5c3"/><circle cx="6" cy="-19" r="4" fill="#ffd675"/>
+    </g>
+    <path id="star" d="M0-9Q1 0 7 0Q0 1 0 9Q-1 0-7 0Q0-1 0-9" fill="#fffde1"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h600v260H0z"/>
+  <circle cx="224" cy="111" r="89" fill="#ffe5a0" opacity=".55"/>
+  <circle cx="224" cy="111" r="65" fill="#fff7cd"/>
+  <path fill="#fff5d8" opacity=".8" d="M45 79q15-16 38-11 27-40 62-7 29-8 43 12l71 6ZM401 56q16-10 33-9 23-26 48-5 25-2 34 12Z"/>
+  <path stroke="#905a42" stroke-width="2" stroke-linecap="round" fill="none" d="M242 45q7-2 11 5 1-6 9-9m4 20q4-2 8 3 2-5 7-6m-73 17q6-1 9 4 2-6 8-7"/>
+  <path fill="#eaba84" d="M0 140Q90 62 202 142T448 98L600 60V260H0"/>
+  <path fill="#b7ad76" d="M0 165Q110 200 240 136T600 146V260H0"/>
+  <g fill="#88915e">
+    <use href="#pine" x="146" y="106"/><use href="#pine" x="183" y="128"/>
+    <use href="#pine" x="251" y="95"/><use href="#pine" x="283" y="110"/>
+    <use href="#pine" x="488" y="81"/><use href="#pine" x="514" y="103"/>
+  </g>
+  <path fill="#d4bf69" d="M0 203Q180 152 355 185T600 144V260H0"/>
+  <g fill="#52674c">
+    <use href="#pine" transform="translate(539 34) scale(2)"/><use href="#pine" transform="translate(589 -8) scale(2.6)"/>
+    <use href="#pine" transform="translate(217 120) scale(1.1)"/>
+  </g>
+  <path fill="#ffdfa1" d="M395 192Q350 209 405 214T435 260H305Q405 237 365 223T395 192"/>
+  <g stroke="#754c37" stroke-width="4" stroke-linejoin="round">
+    <path fill="url(#glass)" d="M275 193v-78l51-59h93l53 59v78Z"/>
+    <path fill="#db995c" d="M275 115l51-59h93l-52 59Z"/>
+    <path fill="none" d="M275 115h197m-105 78v-78l52-59m-122 59 51-59m-28 59 51-59m-28 59 51-59m25 59V56m-121 59v78m23-78v78m23-78v78m-69-41h197"/>
+    <path fill="#af6041" d="M267 116l55-65h101l56 65h-10l-50-55-49 55h-11l51-56h-83l-49 56Z"/>
+    <path fill="#975936" d="M272 182h203v13H272z"/>
+    <path fill="#fff1a7" d="M399 195v-54a20 20 0 0 1 40 0v54Z"/>
+    <path d="M419 123v72m-20-45h40m-40 22h40"/>
+    <circle cx="419" cy="99" r="10" fill="#fff7ca"/>
+  </g>
+  <use href="#sprig" x="293" y="182" color="#86723c"/><use href="#sprig" x="346" y="185" color="#9d7935"/>
+  <path fill="#77864d" d="M0 200Q75 134 149 190Q168 148 203 183Q227 158 250 187Q276 143 300 181Q341 170 389 210L230 260H0M444 201Q463 159 487 178Q499 127 554 155L600 128V260H480Z"/>
+  <path fill="#435b43" d="M0 210Q137 170 201 219Q241 183 275 219Q321 185 351 232L289 260H0M452 232Q470 192 511 205Q545 155 600 171V260H476Z"/>
+  <use href="#flowers" transform="translate(212 240) rotate(-23) scale(1.3)"/>
+  <use href="#flowers" x="252" y="218"/><use href="#flowers" x="314" y="237"/>
+  <use href="#flowers" x="363" y="208"/><use href="#flowers" x="483" y="222"/>
+  <use href="#flowers" transform="translate(543 237) scale(1.6)"/>
+  <use href="#flowers" x="582" y="218"/>
+  <use href="#sprig" transform="translate(271 272) rotate(25) scale(1.4)" color="#a6ae62"/>
+  <use href="#sprig" transform="translate(501 269) rotate(-30) scale(1.3)" color="#bac374"/>
+  <use href="#star" x="296" y="33"/><use href="#star" x="191" y="115"/>
+  <use href="#star" x="493" y="77"/><use href="#star" x="558" y="114"/>
+</svg>

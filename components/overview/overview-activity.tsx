@@ -50,7 +50,7 @@ export function OverviewActivity({ data }: { data: OverviewActivityData }) {
           <div aria-hidden="true" className="absolute inset-0 flex flex-col justify-between">
             {Array.from({ length: 5 }, (_, index) => <div key={index} className="border-t border-border/10" />)}
           </div>
-          {!buckets ? <p className="relative rounded-2xl bg-surface px-4 py-2 text-center" role="status">{t("activityUnavailable")}</p> : (
+          {!buckets ? <p className="relative rounded-2xl bg-surface px-4 py-2 text-center before:block before:mx-auto before:h-14 before:w-28 before:bg-[url(/illustrations/robin.svg)] before:bg-contain before:bg-no-repeat" role="status">{t("activityUnavailable")}</p> : (
             <ol role="list" className={styles.activityBuckets} aria-label={t(period === "month" ? "activityLastMonths" : "activityLastDays")}>
               {buckets.map(bucket => {
                 const date = new Date(`${bucket.date}T00:00:00Z`);
