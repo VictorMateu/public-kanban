@@ -22,6 +22,7 @@ export function SidebarNavigation() {
             <li key={entry.href}>
               <Link
                 href={entry.href}
+                prefetch={pathname !== entry.href}
                 aria-current={pathname === entry.href ? "page" : active ? "location" : undefined}
                 title={t(entry.key)}
                 className={`flex min-h-14 items-center justify-start gap-4 rounded-xl border px-4 py-4 text-xl transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus ${active ? "border-border/15 bg-pine text-surface" : "border-transparent hover:border-border/15 hover:bg-surface-warm"}`}
