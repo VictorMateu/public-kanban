@@ -170,7 +170,7 @@ The dependency graph is available: PR Dependency Review succeeded and the defaul
 
 ## Shared UI colors
 
-`app/globals.css` is the single source for the cozy palette. `:root` stores the eight `--palette-*` values; Tailwind's `@theme inline` maps them to roles that components can use without repeating color values. Keeping the palette in CSS avoids a JavaScript theme object, client provider or additional dependency.
+`app/globals.css` is the single source for the cozy palette. `:root` stores the nine `--palette-*` values; Tailwind's `@theme inline` maps them to roles that components can use without repeating color values. Keeping the palette in CSS avoids a JavaScript theme object, client provider or additional dependency.
 
 | Role / Tailwind utilities | Palette color |
 | --- | --- |
@@ -178,6 +178,7 @@ The dependency graph is available: PR Dependency Review succeeded and the defaul
 | `bg-surface` | Cream surface |
 | `bg-surface-secondary` | Peach secondary surface |
 | `bg-accent`, `text-accent-foreground` | Honey accent, espresso text |
+| `bg-pine`, `text-surface` | Pine actions and active navigation with cream text |
 | `bg-positive`, `text-positive-foreground` | Sage positive treatment, espresso text |
 | `bg-surface-warm` | Soft peach surface tint |
 | `bg-surface-highlight` | Soft honey surface tint |

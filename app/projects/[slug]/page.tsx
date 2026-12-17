@@ -36,9 +36,9 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
   const t = await getTranslations("Project");
   if (!isSupabaseConfigured()) {
     return (
-      <main id="main-content" className="mx-auto w-full max-w-7xl px-5 py-14 sm:px-8">
+      <main id="main-content" className="mx-auto my-auto w-full max-w-xl rounded-3xl bg-surface px-5 py-14 sm:px-8">
         <h1 className="text-3xl font-bold">{t("unavailableTitle")}</h1>
-        <p role="status" className="mt-4 leading-relaxed text-slate-600">{t("unavailableDescription")}</p>
+        <p role="status" className="mt-4 leading-relaxed text-foreground">{t("unavailableDescription")}</p>
       </main>
     );
   }
@@ -83,7 +83,7 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
       {administrator && saved === ENABLED_QUERY_FLAG && <p role="status" className="sr-only">{form("saved")}</p>}
       <section aria-labelledby="board-heading" className="mt-3 flex min-h-0 flex-1 flex-col border-t border-border/20 pt-3 sm:max-lg:mt-4 sm:max-lg:pt-4">
         <h2 id="board-heading" className="sr-only">{t("board")}</h2>
-        <Suspense fallback={<p role="status" className="rounded-xl border border-slate-200 bg-white p-8 text-slate-600">{t("loading")}</p>}>
+        <Suspense fallback={<p role="status" className="rounded-xl border border-border/20 bg-surface p-8 text-foreground">{t("loading")}</p>}>
           <ProjectBoard projectId={project.id} administrator={administrator} />
         </Suspense>
       </section>

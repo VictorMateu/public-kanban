@@ -71,14 +71,14 @@ export function Dialog({ id, title, closeLabel, open, busy = false, onClose, onA
     }}
     className="project-dialog m-auto max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] max-w-4xl overflow-y-auto rounded-3xl border border-border/20 bg-surface p-0 text-left text-foreground shadow-panel backdrop:bg-foreground/40">
     {open && <>
-      <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border/15 bg-surface-warm/60 px-5 py-4 sm:px-7">
+      <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border/15 bg-surface-positive px-5 py-4 sm:px-7">
         <h2 ref={heading} tabIndex={-1} id={id + "-heading"} className="max-h-[30dvh] min-w-0 overflow-y-auto text-3xl wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">{title}</h2>
         <button type="button" disabled={busy} onClick={onClose} aria-label={closeLabel} title={closeLabel} className="editor-tool project-close-icon shrink-0">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" focusable="false" className="size-5"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>
       </div>
       <div className="project-dialog-body min-h-[min(6rem,30dvh)] min-w-0 overflow-y-auto px-5 py-6 sm:px-7">{children}</div>
-      <footer className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-border/15 bg-surface-warm/60 px-5 py-4 sm:px-7">
+      <footer className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-border/15 bg-surface-warm px-5 py-4 sm:px-7">
         {leadingAction}
         <button type="button" disabled={busy} onClick={onClose} className="project-secondary-action">{closeLabel}</button>
         {actions}
