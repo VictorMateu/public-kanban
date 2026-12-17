@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { EmptyState } from "../shared/empty-state";
 import { ProjectCard } from "./project-card";
 import { listCancellationReasons, listManagedProjects, listPublishedProjects } from "../../lib/projects/queries";
-import { getAdministrator } from "../../lib/auth/server";
+import { getRenderAdminClient } from "../../lib/auth/render";
 import { ProjectManagement } from "./project-management";
 import { isSupabaseConfigured } from "../../lib/supabase/env";
 
@@ -27,7 +27,7 @@ async function Projects({ administrator }: { administrator: boolean }) {
 
 export async function ProjectList() {
   const t = await getTranslations("Home");
-  const administrator = Boolean(await getAdministrator());
+  const administrator = Boolean(await getRenderAdminClient());
   return (
     <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-5 pt-7 pb-12 sm:px-10 sm:pt-10">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">

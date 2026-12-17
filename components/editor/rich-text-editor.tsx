@@ -10,18 +10,18 @@ import { projectEditorExtensions, projectEditorExtensionsWithPreviews } from "..
 import { richTextDocumentSchema, richTextToPlainText, safeLinkSchema, type RichTextDocument } from "../../lib/projects/rich-text";
 
 
-export function RichTextEditor({ label, initial, disabled, projectId, taskId, commentId, imageStaging, maxTextLength, autoFocus, attachmentActions, onImageSelectionChange, onBusyChange, onChange }: {
+export function RichTextEditor({ label, initial, disabled, projectId, taskId, commentId, imageStaging, maxTextLength, autoFocus, attachmentActions, uploading, onImageSelectionChange, onBusyChange, onChange }: {
   label: string; initial: RichTextDocument; disabled: boolean;
   projectId?: string; taskId?: string; commentId?: string; imageStaging?: ProjectImageStaging; onBusyChange: (busy: boolean) => void;
   maxTextLength?: number;
   autoFocus?: boolean;
   attachmentActions?: ReactNode;
-  onImageSelectionChange?: (selected: boolean) => void;
-  onChange: (value: string, valid: boolean, document: RichTextDocument | null) => void;
+  uploading: boolean;
+  onImageSelectionChange: (selection: HTMLInputElement | null) => void;
+  onChange: (value: string, document: RichTextDocument | null) => void;
 }) {
   const t = useTranslations("Editor");
   const id = useId();
-  const [uploading, setUploading] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [link, setLink] = useState("");
   const [linkInvalid, setLinkInvalid] = useState(false);
@@ -30,7 +30,7 @@ export function RichTextEditor({ label, initial, disabled, projectId, taskId, co
     const parsed = richTextDocumentSchema.safeParse(document);
     const valid = parsed.success && (maxTextLength === undefined || [...richTextToPlainText(parsed.data)].length <= maxTextLength);
     setInvalid(!valid);
-    onChange(JSON.stringify(document), valid, parsed.success ? parsed.data : null);
+    onChange(JSON.stringify(document), valid ? parsed.data : null);
   };
   const extensions = useMemo(() => imageStaging ? projectEditorExtensionsWithPreviews(imageStaging.previewUrl) : projectEditorExtensions, [imageStaging]);
   const editor = useEditor({
@@ -54,8 +54,15 @@ export function RichTextEditor({ label, initial, disabled, projectId, taskId, co
     link: current?.isActive("link") ?? false,
     undo: current?.can().undo() ?? false, redo: current?.can().redo() ?? false,
   }) });
+  function applyLink() {
+    const parsed = safeLinkSchema.safeParse(link);
+    if (!parsed.success) { setLinkInvalid(true); return; }
+    editor?.chain().focus().extendMarkRange("link").setLink({ href: parsed.data }).run();
+    setLinkOpen(false);
+  }
+
   const button = "project-secondary-action";
-  const compact = Boolean(onImageSelectionChange);
+  const compact = Boolean(attachmentActions);
   const toggles = editor && active ? [
     { key: "bold", pressed: active.bold, run: () => editor.chain().focus().toggleBold().run() },
     { key: "italic", pressed: active.italic, run: () => editor.chain().focus().toggleItalic().run() },
@@ -89,13 +96,13 @@ export function RichTextEditor({ label, initial, disabled, projectId, taskId, co
             </div>
           </div>
           {linkOpen && <div id={id + "-link"} className="flex flex-wrap items-end justify-end gap-2 border-b border-border/15 bg-surface-warm/35 p-4">
-            <label className="min-w-0 basis-full sm:grow sm:basis-auto" htmlFor={id + "-url"}>{t("linkUrl")}<input autoFocus id={id + "-url"} type="url" value={link} maxLength={2048} aria-invalid={linkInvalid} className="mt-1 block min-h-11 w-full rounded-xl border border-border/35 bg-surface px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" onChange={(event) => setLink(event.target.value)} /></label>
-            <button type="button" className={button} onClick={() => {
-              const parsed = safeLinkSchema.safeParse(link);
-              if (!parsed.success) { setLinkInvalid(true); return; }
-              editor?.chain().focus().extendMarkRange("link").setLink({ href: parsed.data }).run();
-              setLinkOpen(false);
-            }}>{t("applyLink")}</button>
+            <label className="min-w-0 basis-full sm:grow sm:basis-auto" htmlFor={id + "-url"}>{t("linkUrl")}<input autoFocus id={id + "-url"} type="url" value={link} maxLength={2048} aria-invalid={linkInvalid} className="mt-1 block min-h-11 w-full rounded-xl border border-border/35 bg-surface px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" onChange={(event) => setLink(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                if (!event.repeat) applyLink();
+              }} /></label>
+            <button type="button" className={button} onClick={applyLink}>{t("applyLink")}</button>
             <button type="button" className={button} onClick={() => { setLinkOpen(false); editor?.commands.focus(); }}>{t("cancel")}</button>
             {linkInvalid && <p role="alert" className="w-full">{t("invalidLink")}</p>}
           </div>}
@@ -104,7 +111,7 @@ export function RichTextEditor({ label, initial, disabled, projectId, taskId, co
         </fieldset>
         <EditorImageUpload projectId={projectId} taskId={taskId} commentId={commentId} imageStaging={imageStaging}
           disabled={disabled || !editor} actions={attachmentActions} onSelectionChange={onImageSelectionChange}
-          onBusyChange={(busy) => { setUploading(busy); onBusyChange(busy); }} onInsert={(assetId, alt) => {
+          busy={uploading} onBusyChange={onBusyChange} onInsert={(assetId, alt) => {
           if (!editor) return false;
           const document: unknown = editor.getJSON();
           const parsed = richTextDocumentSchema.safeParse(document);

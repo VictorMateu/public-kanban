@@ -1,24 +1,41 @@
--- Solo contra una instancia local desechable. Todos los fixtures se revierten.
-begin;
+-- Disposable instances only. Fail before inserting any test identities.
+BEGIN;
+DO $$
+BEGIN
+  IF EXISTS (SELECT FROM auth.users) OR EXISTS (SELECT FROM public.projects) THEN
+    RAISE EXCEPTION 'This suite requires an empty disposable database';
+  END IF;
+END;
+$$;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select no_plan();
 
--- Identidades de prueba: no se crean usuarios desde la aplicación ni las migraciones.
+-- These identities and their authorization are rolled back with the fixtures.
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-000000000001'),
   ('00000000-0000-4000-8000-000000000002');
 insert into private.administrator (user_id) values ('00000000-0000-4000-8000-000000000001');
-insert into public.projects (id, slug, name, is_published) values
-  ('10000000-0000-4000-8000-000000000001', 'published-test', 'Published test', true),
-  ('10000000-0000-4000-8000-000000000002', 'draft-test', 'Draft test', false);
+INSERT INTO public.projects (id, slug, name, is_published, status, cancellation_reason) VALUES
+  ('10000000-0000-4000-8000-000000000001', 'published-test', 'Published test', TRUE, 'cancelled', 'Fixture reason'),
+  ('10000000-0000-4000-8000-000000000002', 'draft-test', 'Draft test', FALSE, 'cancelled', 'Private reason');
 insert into public.tasks (project_id, column_id, title)
 select c.project_id, c.id, p.name || ' task' from public.columns c join public.projects p on p.id = c.project_id
 where c.stage = 'todo';
 
 select ok((select bool_and(relrowsecurity) from pg_class where oid in ('public.projects'::regclass, 'public.columns'::regclass, 'public.tasks'::regclass, 'private.administrator'::regclass)), 'RLS enabled on every table');
 
-set local role anon;
+SET LOCAL ROLE anon;
+SELECT throws_ok($$SELECT cancellation_reason FROM public.projects$$, '42501', NULL, 'Anonymous cannot read the reason column');
+SELECT results_eq(
+  $$SELECT id FROM public.project_cancellation_reasons(ARRAY['10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002']::UUID[])$$,
+  ARRAY['10000000-0000-4000-8000-000000000001']::UUID[], 'Only a public cancellation is returned');
+RESET ROLE;
+UPDATE public.projects SET status = 'development' WHERE id = '10000000-0000-4000-8000-000000000001';
+
+SET LOCAL ROLE anon;
+SELECT is_empty($$SELECT * FROM public.project_cancellation_reasons(ARRAY['10000000-0000-4000-8000-000000000001']::UUID[])$$,
+  'Reactivation hides the reason even when the project remains published');
 select results_eq('select slug from public.projects', array['published-test']::text[], 'Anonymous sees only published projects');
 select results_eq('select stage from public.columns order by position', array['todo', 'in_progress', 'review', 'done']::text[], 'Anonymous sees only published columns');
 select results_eq('select title from public.tasks', array['Published test task']::text[], 'Anonymous sees only published tasks');
@@ -32,6 +49,9 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000000002","role":"authenticated","user_metadata":{"is_admin":true}}';
 select is(public.is_admin(), false, 'User metadata cannot grant administrator rights');
+SELECT throws_ok($$SELECT cancellation_reason FROM public.projects$$, '42501', NULL, 'Authenticated cannot read the reason column');
+SELECT is_empty($$SELECT * FROM public.project_cancellation_reasons(ARRAY['10000000-0000-4000-8000-000000000001']::UUID[])$$,
+  'A signed-in visitor cannot read a retained reason');
 select results_eq('select slug from public.projects', array['published-test']::text[], 'Other user cannot read draft projects');
 select results_eq('select stage from public.columns order by position', array['todo', 'in_progress', 'review', 'done']::text[], 'Other user cannot read draft columns');
 select results_eq('select title from public.tasks', array['Published test task']::text[], 'Other user cannot read draft tasks');
@@ -50,6 +70,8 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000000001","role":"authenticated"}';
 select is(public.is_admin(), true, 'Authorized UUID is administrator');
+SELECT is((SELECT cancellation_reason FROM public.project_cancellation_reasons(ARRAY['10000000-0000-4000-8000-000000000001']::UUID[])),
+  'Fixture reason', 'The owner can still edit the retained reason');
 select is((select count(*) from public.projects), 2::bigint, 'Administrator sees draft projects');
 select is((select count(*) from public.columns), 8::bigint, 'Administrator sees draft columns');
 select is((select count(*) from public.tasks), 12::bigint, 'Administrator sees draft and hidden starter tasks');
@@ -92,6 +114,8 @@ delete from private.administrator;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000000001","role":"authenticated"}';
 select is(public.is_admin(), false, 'Removing authorization revokes existing sessions immediately');
+SELECT is_empty($$SELECT * FROM public.project_cancellation_reasons(ARRAY['10000000-0000-4000-8000-000000000001']::UUID[])$$,
+  'Revocation also removes reason access through the privileged function');
 select is((select count(*) from public.projects), 0::bigint, 'Revoked administrator cannot read drafts');
 select throws_ok($$insert into public.projects (slug, name) values ('revoked', 'Revoked')$$, '42501', null, 'Revoked administrator cannot write');
 reset role;

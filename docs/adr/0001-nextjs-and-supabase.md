@@ -284,3 +284,7 @@ recognizable columns retain their UUIDs and tasks. Ambiguous mappings stop the
 migration for review. The board supports a status selector, pointer and touch
 dragging, and keyboard-operable order controls. Pointer Events use the existing
 frontend stack without a new dependency. Exact presentation awaits owner review.
+
+## Update 2026-12-13 - Auth clients
+
+The application uses Auth on the server and in the proxy. The unused browser client factory has been removed. Public reads continue to use a session-free client.

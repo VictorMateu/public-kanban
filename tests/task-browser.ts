@@ -7,7 +7,7 @@ import sharp from "sharp";
 import { z } from "zod";
 import type { Database } from "../lib/supabase/database.types.ts";
 import { launchBrowser, waitFor } from "./support/image-browser.ts";
-import { environment, localAdministratorToken, origin, population, removeLocalProjectFixture, supabaseUrl } from "./support/local-project.ts";
+import { environment, localAdministratorToken, origin, population, removeLocalProjectFixture, seedArchivePageFixtures, supabaseUrl } from "./support/local-project.ts";
 
 test("owner manages tasks with the dialog, keyboard, pointer and touch", { timeout: 120_000 }, async () => {
   const before = population();
@@ -94,9 +94,10 @@ test("owner manages tasks with the dialog, keyboard, pointer and touch", { timeo
     async function create(title: string, fillDescription?: () => Promise<void>) {
       await waitFor(async () => {
         if (!await exists("[data-new-task]")) return false;
-        if (!await exists(editable)) await click("[data-new-task]");
-        return exists(editable);
+        if (!await exists(dialog)) await click("[data-new-task]");
+        return exists(dialog);
       }, "open task editor after hydration");
+      await has(editable);
       assert.equal(await evaluate("document.activeElement.id"), "task-editor-heading");
       assert.equal(await exists(dialog + " [data-archive-task]"), false);
       await click(editable);
@@ -159,7 +160,7 @@ test("owner manages tasks with the dialog, keyboard, pointer and touch", { timeo
     const archiveTrigger = "[data-open-archive]";
     await click(archiveTrigger);
     await has(dialog);
-    assert.match(z.string().parse(await evaluate("document.querySelector('dialog:modal').textContent")), /No tasks have been archived yet/);
+    await waitFor(async () => await evaluate("document.querySelector('dialog:modal').textContent.includes('No tasks have been archived yet')") === true, "load empty archive");
     await press("Escape", 27);
     await waitFor(async () => !await exists(dialog), "close the empty archive");
     assert.equal(await exists(archiveTrigger + ":focus"), true);
@@ -184,16 +185,10 @@ test("owner manages tasks with the dialog, keyboard, pointer and touch", { timeo
     const alphaTags = ["Internationalization".repeat(2).slice(0, 30), "Accessibility", "Documentation"];
     const tagList = (id: string) => card(id) + ` [id="task-${id}-tags"]`;
     const png = await sharp({ create: { width: 64, height: 32, channels: 3, background: "#cba56b" } }).png().toBuffer();
-    let imagePath = "";
-    const alpha = await create("Task Alpha", async () => {
-      await has(descriptionEditor);
-      await click(descriptionEditor);
-      await send("Input.dispatchKeyEvent", { type: "keyDown", key: "b", code: "KeyB", modifiers: 2 });
-      await send("Input.dispatchKeyEvent", { type: "keyUp", key: "b", code: "KeyB", modifiers: 2 });
-      await send("Input.insertText", { text: "Task with a diagram" });
-      await has(descriptionEditor + " strong");
-      const file = `${dialog} input[type=file]`;
-      const uploadGroup = `${dialog} [role=group]:has(input[type=file])`;
+    const file = `${dialog} input[type=file]`;
+    const uploadGroup = `${dialog} [role=group]:has(input[type=file])`;
+    async function selectPendingImage() {
+      await has(confirm + ":enabled");
       await has(file + ":enabled");
       await evaluate(`function(selector, png) {
         const field = document.querySelector(selector);
@@ -202,6 +197,25 @@ test("owner manages tasks with the dialog, keyboard, pointer and touch", { timeo
         field.files = files.files;
         field.dispatchEvent(new Event("change", { bubbles: true }));
       }`, [file, png.toString("base64")]);
+      await has(confirm + ":disabled");
+      await click(editable);
+      await press("Enter", 13);
+      await evaluate("function(selector) { document.querySelector(selector).form.requestSubmit(); }", [editable]);
+      assert.equal(await evaluate("function(selector) { return document.querySelector(selector)?.files[0]?.name; }", [file]), "diagram.png");
+      await has(file + ":enabled");
+    }
+    let imagePath = "";
+    const alpha = await create("Task Alpha", async () => {
+      await has(descriptionEditor);
+      await click(descriptionEditor);
+      await send("Input.dispatchKeyEvent", { type: "keyDown", key: "b", code: "KeyB", modifiers: 2 });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", key: "b", code: "KeyB", modifiers: 2 });
+      await send("Input.insertText", { text: "Task with a diagram" });
+      await has(descriptionEditor + " strong");
+      await selectPendingImage();
+      await click(`${uploadGroup} button:first-of-type`);
+      await has(`${uploadGroup} input[aria-invalid=true]`);
+      assert.equal(await exists(confirm + ":disabled"), true);
       await click(`${uploadGroup} input[aria-required=true]`);
       await send("Input.insertText", { text: "Task diagram" });
       await click(`${uploadGroup} button:first-of-type`);
@@ -299,6 +313,10 @@ test("owner manages tasks with the dialog, keyboard, pointer and touch", { timeo
     await has(open(beta) + ":focus");
     assert.equal(await exists(dialog), false);
     await edit(alpha);
+    await selectPendingImage();
+    await click(`${uploadGroup} button:nth-of-type(2)`);
+    await has(confirm + ":enabled");
+    assert.equal(await evaluate("function(selector) { return document.querySelector(selector).files.length; }", [file]), 0);
     const status = `${dialog} select[name=columnId]`;
     await click(status);
     await has(status + ":open");
@@ -469,15 +487,64 @@ test("owner manages tasks with the dialog, keyboard, pointer and touch", { timeo
     await has(`${dialog} summary`);
     assert.deepEqual(await evaluate("[...document.querySelectorAll('dialog:modal summary')].map(item => item.firstElementChild.textContent)"), ["Task Beta", "Task Alpha"]);
     assert.equal(await exists(`${dialog} time[datetime="${archivedBeta}"]`), true);
+    assert.equal(await exists(`${dialog} details [role=tablist]`), false, "Unopened rows defer their details");
     await evaluate("document.querySelectorAll('dialog:modal summary')[1].focus()");
     await press("Enter", 13);
     await has(`${dialog} details[open] .rich-text strong`);
     assert.deepEqual(await evaluate("[...document.querySelectorAll('dialog:modal details[open] ul[role=list] li')].map(item => item.textContent)"), alphaTags);
     assert.equal(await evaluate("document.querySelector('dialog:modal details[open] img').getAttribute('src').endsWith('?preview=1')"), true);
+    await click(`${dialog} details[open] [data-task-tab=comments]`);
+    await evaluate("document.querySelector('dialog:modal details[open] summary').focus()");
+    await press("Enter", 13);
+    await waitFor(async () => !await exists(`${dialog} details[open]`), "collapse archive row");
+    await press("Enter", 13);
+    await has(`${dialog} details[open] [data-task-tab=comments][aria-selected=true]`);
     assert.equal(await exists(`${dialog} [data-edit-task], ${dialog} [data-archive-task]`), false);
     await press("Escape", 27);
     await waitFor(async () => !await exists(dialog), "close the archive detail");
     assert.equal(await exists(archiveTrigger + ":focus"), true);
+    seedArchivePageFixtures(projectId);
+    const archiveUrl = origin.origin + "/task-archive/" + projectId;
+    const ownerHeaders = { Cookie: cookies.map(({ name, value }) => name + "=" + value).join("; ") };
+    assert.equal((await fetch(archiveUrl + "?afterId=" + beta, { headers: ownerHeaders })).status, 400);
+    const ownerBoard = await fetch(origin.origin + pathname, { headers: ownerHeaders });
+    assert.equal(ownerBoard.status, 200);
+    assert.doesNotMatch(await ownerBoard.text(), /Archive fixture|Task Alpha|Task Beta/);
+    const expected = await admin.from("tasks").select("title").eq("project_id", projectId)
+      .not("archived_at", "is", null).order("archived_at", { ascending: false }).order("id");
+    assert.equal(expected.data?.length, 41);
+    const archiveTitles = () => evaluate("[...document.querySelectorAll('dialog:modal summary')].map(item => item.firstElementChild.textContent)");
+    const archiveCount = (count: number) => waitFor(async () =>
+      await evaluate("document.querySelectorAll('dialog:modal summary').length") === count, "archive length " + count);
+    await click(archiveTrigger);
+    await archiveCount(20);
+    await send("Network.setBlockedURLs", { urls: [archiveUrl + "*"] });
+    await evaluate("document.querySelector('dialog:modal .project-dialog-body').scrollTop = 100000");
+    await waitFor(async () => await evaluate("document.querySelector('dialog:modal').textContent.includes('Try again')") === true, "archive retry");
+    await archiveCount(20);
+    await send("Network.setBlockedURLs", { urls: [] });
+    const moreButton = "dialog:modal .project-dialog-body button[aria-disabled]";
+    await evaluate("function(selector) { document.querySelector(selector).focus(); }", [moreButton]);
+    await press("Enter", 13);
+    await archiveCount(40);
+    await waitFor(async () => await evaluate("document.activeElement === document.querySelectorAll('dialog:modal summary')[20]") === true, "focus first new task");
+    await evaluate("document.querySelector('dialog:modal .project-dialog-body').scrollTop = 100000");
+    await archiveCount(41);
+    assert.deepEqual(await archiveTitles(), expected.data?.map(({ title }) => title));
+    assert.equal(await exists(moreButton), false);
+    await press("Escape", 27);
+    await waitFor(() => exists(archiveTrigger + ":focus"), "restore focus after pagination");
+    await setViewport(1440, 900, false);
+    await evaluate("window.IntersectionObserver = undefined");
+    await click(archiveTrigger);
+    await archiveCount(20);
+    await evaluate("function(selector) { document.querySelector(selector).focus(); }", [moreButton]);
+    assert.equal(await evaluate("document.activeElement.textContent"), "Load more");
+    await press("Enter", 13);
+    await archiveCount(40);
+    await waitFor(async () => await evaluate("document.activeElement === document.querySelectorAll('dialog:modal summary')[20]") === true, "keyboard pagination without automatic detection");
+    await press("Escape", 27);
+    await waitFor(() => exists(archiveTrigger + ":focus"), "close manual archive");
     for (const headers of [new Headers(), new Headers({ RSC: "1" })]) {
       const response = await fetch(origin.origin + pathname, { headers });
       assert.equal(response.status, 200);
@@ -487,7 +554,7 @@ test("owner manages tasks with the dialog, keyboard, pointer and touch", { timeo
     const visibleTask = randomUUID();
     for (let i = 0; i < 15; i += 1) {
       assert.equal((await admin.rpc("mutate_task", { p_operation: "create", p_project: projectId,
-        p_task: i === 0 ? visibleTask : randomUUID(), p_column: review.id, p_title: "Review task " + i,
+        p_task: i === 0 ? visibleTask : randomUUID(), p_column: review.id, p_title: i === 0 ? "W".repeat(200) : "Review task " + i,
         p_description: "Review task details " + i, p_hidden: i !== 0 })).data, "ok");
     }
     await send("Page.navigate", { url: origin.origin + pathname });
@@ -558,6 +625,16 @@ test("owner manages tasks with the dialog, keyboard, pointer and touch", { timeo
       return exists(dialog);
     }, "public task detail opens after hydration");
     assert.equal(await evaluate("document.querySelector('dialog:modal').textContent.includes('Review task details 0')"), true);
+    await setViewport(320, 480, true);
+    await waitFor(async () => await evaluate(`(() => {
+      const dialog = document.querySelector("dialog:modal");
+      const body = dialog.querySelector(".project-dialog-body");
+      const title = dialog.querySelector("h2");
+      return innerWidth === 320 && dialog.scrollWidth === dialog.clientWidth &&
+        body.clientHeight > 90 && title.scrollHeight > title.clientHeight &&
+        dialog.querySelector("footer button").getBoundingClientRect().bottom <= innerHeight;
+    })()`) === true, "long title leaves room for detail and close controls");
+    await setViewport(390, 844, true);
     assert.equal(await evaluate("document.querySelectorAll('[data-open-task]').length"), 1);
     assert.equal(await exists("[data-task-drag], [data-new-task], [data-edit-task], [data-archive-task]"), false);
     await press("Escape", 27);
