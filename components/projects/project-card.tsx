@@ -37,8 +37,8 @@ export function ProjectCard({ project, showVisibility = false, cancellationReaso
   const surface = slug ? "bg-surface shadow-panel motion-safe:transition-colors has-[a:hover]:border-border/55 has-[a:hover]:bg-surface-warm" : "bg-surface/85";
 
   return (
-    <article aria-labelledby={headingId} className={`${card} ${surface}`}>
-      <div className={`${styles.cover} relative aspect-[16/9] overflow-hidden rounded-t-[calc(1rem-1px)] border-b border-border/15`} data-variant={coverVariant}>
+    <article aria-labelledby={headingId} className={`${styles.project} ${card} ${surface}`}>
+      <div className={`${styles.cover} relative aspect-[16/9] overflow-hidden rounded-xl border-b border-border/15`} data-variant={coverVariant}>
         {src && project.cover && <ProjectCoverImage key={src} src={src} alt={project.cover.alt} />}
       </div>
       <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">

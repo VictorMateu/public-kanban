@@ -14,7 +14,7 @@ export default async function LoginPage() {
   const common = await getTranslations("Common");
   return (
     <main id="main-content" className="flex min-w-0 flex-1 items-center justify-center px-4 py-10 sm:px-8">
-      <section aria-labelledby="sign-in-title" className="w-full max-w-md rounded-3xl border border-border/15 bg-surface/90 p-5 shadow-panel sm:p-8">
+      <section aria-labelledby="sign-in-title" className="garden-login w-full max-w-md rounded-3xl border border-border/15 bg-surface/90 p-5 shadow-panel sm:p-8">
         <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm text-foreground/80 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus">
           <span aria-hidden="true">←</span>{common("backHome")}
         </Link>

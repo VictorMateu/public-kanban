@@ -50,6 +50,8 @@
 }
 
 .projectMetric {
+  position: relative;
+  overflow: hidden;
   gap: 0;
   padding: 0.75rem;
 }
@@ -66,6 +68,7 @@
 
 .metricValue {
   font-size: 1.75rem;
+  overflow-wrap: anywhere;
   line-height: 1.2;
 }
 
@@ -158,16 +161,6 @@
   border-radius: 0.25rem 0.25rem 0 0;
 }
 
-@container (width >= 20rem) and (width < 34rem) {
-  .projectMetric,
-  .taskMetric {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-}
-
 @container (width >= 22rem) {
   .activityControls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -196,12 +189,10 @@
 
   .introduction {
     gap: clamp(0.25rem, 0.7svh, 0.75rem);
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 1.5rem;
   }
 
   .introduction h1 {
-    font-size: clamp(2rem, 4.8svh, 3rem);
+    font-size: clamp(2.3rem, 5cqi, 4rem);
   }
 
   .description {
@@ -211,9 +202,6 @@
 
   .website {
     font-size: 1.125rem;
-    grid-column: 2;
-    grid-row: 2 / 4;
-    align-self: center;
   }
 
   .sectionTitle {
@@ -280,8 +268,43 @@
     padding-block: 0;
   }
 
-  .introduction > :not(.website) {
-    grid-column: 1;
+}
+
+.botanical {
+  position: absolute;
+  width: min(26%, 2.6rem);
+  bottom: 0.5rem;
+  right: 0.75rem;
+  opacity: 0.72;
+  transform: rotate(7deg);
+}
+
+.projectMetric:nth-child(4) {
+  background: var(--color-surface-warm);
+}
+
+.projectMetric .metricValue {
+  margin-right: 32%;
+  min-height: 2.4rem;
+}
+
+.taskMetric + .taskMetric {
+  border-top: 1px dashed color-mix(in srgb, var(--color-border) 22%, transparent);
+}
+
+.activityPlot {
+  border-radius: 1rem;
+  background: repeating-linear-gradient(transparent 0 calc(2rem - 1px), color-mix(in srgb, var(--color-border) 7%, transparent) calc(2rem - 1px) 2rem);
+}
+
+@container (width < 34rem) {
+  .taskMetrics {
+    grid-template-columns: minmax(0, 1fr);
   }
 
+  .taskMetric {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
 }
