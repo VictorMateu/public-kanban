@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 540" preserveAspectRatio="none">
+  <defs>
+    <path id="fir" d="M0 0-19 57l10-4-25 46 16-6-27 49 45-6 44 6-26-49 14 6-23-46 9 4Z"/>
+    <g id="wood">
+      <use href="#fir" transform="translate(0 33) scale(.8)"/>
+      <use href="#fir" x="41"/>
+      <use href="#fir" transform="translate(80 52) scale(.7)"/>
+      <use href="#fir" transform="translate(112 28) scale(.95)"/>
+      <use href="#fir" transform="translate(161 63) scale(.7)"/>
+    </g>
+    <g id="bank">
+      <path d="M0 44Q98 31 130 106Q201 59 260 121Q343 104 379 157L520 213H0Z"/>
+      <path d="M24 96Q2 49 14 7Q56 28 51 84M71 83Q70 32 118 18Q118 63 71 83M220 118Q184 100 178 63Q221 68 220 118M234 126Q241 82 269 83Q269 109 234 126"/>
+    </g>
+    <path id="glint" fill="#fff5bd" d="M0-12Q1-1 9 0Q1 1 0 12Q-1 1-9 0Q-1-1 0-12"/>
+  </defs>
+  <path fill="#edb581" d="M0 51Q200 155 422 137T803 174Q1005 275 1209 134T1440 23V540H0"/>
+  <path fill="#c59e71" d="M0 156Q154 85 330 195T731 222Q894 140 1078 203T1440 93V540H0"/>
+  <g fill="#9d9b69">
+    <use href="#wood" x="0" y="61"/><use href="#wood" x="155" y="118"/>
+    <use href="#wood" x="367" y="172"/><use href="#wood" x="942" y="163"/>
+    <use href="#wood" x="1160" y="124"/><use href="#wood" x="1325" y="60"/>
+    <path d="M0 162Q169 163 350 253T791 291Q891 253 1061 255T1440 154V540H0"/>
+  </g>
+  <g fill="#627959">
+    <use href="#wood" transform="translate(19 38) scale(2.1)"/>
+    <use href="#wood" transform="translate(1440 6) scale(-2.2 2.2)"/>
+    <use href="#wood" x="1067" y="232"/>
+    <path d="M0 195Q260 287 489 364T976 369Q1094 310 1236 302T1440 199V540H0"/>
+  </g>
+  <g fill="#365849">
+    <use href="#bank" y="286"/><use href="#bank" transform="translate(1440 263) scale(-1 1)"/>
+    <path d="M0 400Q384 436 654 479T1440 380V540H0"/>
+  </g>
+  <g fill="#203f37">
+    <use href="#bank" y="388"/><use href="#bank" transform="translate(1440 396) scale(-1 1)"/>
+  </g>
+  <use href="#glint" x="38" y="347"/><use href="#glint" x="401" y="456"/>
+  <use href="#glint" x="1320" y="389"/><use href="#glint" x="1423" y="300"/>
+  <use href="#glint" x="1057" y="473"/><use href="#glint" x="1213" y="503"/>
+</svg>

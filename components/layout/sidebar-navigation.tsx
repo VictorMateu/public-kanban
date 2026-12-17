@@ -24,7 +24,7 @@ export function SidebarNavigation() {
                 href={entry.href}
                 aria-current={pathname === entry.href ? "page" : active ? "location" : undefined}
                 title={t(entry.key)}
-                className={`flex min-h-14 items-center justify-start gap-4 rounded-xl border px-4 py-4 text-xl text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus ${active ? "border-border/15 bg-accent text-accent-foreground" : "border-transparent hover:border-border/15 hover:bg-surface-warm"}`}
+                className={`flex min-h-14 items-center justify-start gap-4 rounded-xl border px-4 py-4 text-xl transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus ${active ? "border-border/15 bg-pine text-surface" : "border-transparent hover:border-border/15 hover:bg-surface-warm"}`}
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" focusable="false" className="size-6 shrink-0">
                   {entry.icon === "overview" ? (
