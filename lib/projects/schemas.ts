@@ -20,7 +20,6 @@ export const projectDetailsSchema = z.strictObject({
     .nullable().default(null),
 }) satisfies z.ZodType<Pick<Database["public"]["Tables"]["projects"]["Insert"], "name" | "slug" | "description">>;
 
-export type ProjectDetailsInput = z.input<typeof projectDetailsSchema>;
 export type ProjectDetails = z.output<typeof projectDetailsSchema>;
 
 export const projectContentSchema = projectDetailsSchema.pick({ name: true, slug: true }).extend({

@@ -22,6 +22,14 @@ async function request(url: URL, token: string, body?: unknown): Promise<unknown
     signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) {
+    if (url.hostname === "api.supabase.com") {
+      if (response.status === 401) {
+        throw new ReleaseError("Supabase rejected SUPABASE_HISTORY_TOKEN (HTTP 401). Check the production environment PAT for expiry or revocation and rotate shared credentials together.");
+      }
+      if (response.status === 403) {
+        throw new ReleaseError("Supabase denied migration history access (HTTP 403). Check project scope and database_migrations_read for SUPABASE_HISTORY_TOKEN.");
+      }
+    }
     throw new ReleaseError(`Release API at ${url.hostname} returned HTTP ${response.status}.`);
   }
   const data: unknown = await response.json();
@@ -44,10 +52,14 @@ function supabaseRef() {
   return z.string().regex(/^[a-z]{20}$/).parse(required("SUPABASE_PROJECT_REF"));
 }
 
-async function checkMigrations() {
+export async function checkMigrations() {
+  const token = process.env.SUPABASE_HISTORY_TOKEN?.trim();
+  if (!token || /\s/.test(token) || token.startsWith("sb_publishable_") || token.startsWith("sb_secret_")) {
+    throw new ReleaseError("Set SUPABASE_HISTORY_TOKEN in production to the raw Supabase Management API PAT, without a Bearer prefix.");
+  }
   const remote = await request(
     new URL(`https://api.supabase.com/v1/projects/${supabaseRef()}/database/migrations`),
-    required("SUPABASE_HISTORY_TOKEN"),
+    token,
   );
   const state = migrationStatus(readdirSync("supabase/migrations"), remote);
   if (state === "diverged") throw new ReleaseError("Production migration history diverges; investigate before releasing.");
@@ -123,6 +135,7 @@ async function main() {
       break;
     case "check-migrations":
       await checkMigrations();
+      console.log("Supabase migration history matches the release commit.");
       break;
     case "deploy":
       await deploy();
@@ -132,7 +145,7 @@ async function main() {
   }
 }
 
-main().catch((error: unknown) => {
+if (import.meta.main) main().catch((error: unknown) => {
   console.error(error instanceof ReleaseError ? error.message : "Release configuration or API response is invalid.");
   process.exitCode = 1;
 });

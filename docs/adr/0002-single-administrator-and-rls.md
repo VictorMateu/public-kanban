@@ -296,3 +296,25 @@ Making comments inherit task visibility alone would expose working notes
 on public tasks. A separate bucket would isolate comment uploads at the
 cost of duplicating storage controls. The shared bucket retains the
 existing file cleanup policy.
+
+## Update: authorization during server rendering
+
+The shared shell and managed project, column and task reads previously
+verified the same administrator separately. The project now uses React
+`cache` to share the verified Supabase client within one Server Component
+render. Managed reads fail closed without that client. Each new render
+verifies access again. A persistent authorization cache could carry an
+outdated decision across requests and is excluded.
+
+The proxy, Server Actions and Route Handlers retain independent checks.
+Public reads still use anonymous clients and RLS still applies to every
+query. A failed verification cannot be retried through a different managed
+read in the same render.
+
+## Update 2026-12-13 - Overview and retained cancellation reasons
+
+Overview renders the same account controls as Projects. The refresh proxy now includes the exact root path so cookie changes reach the response and incoming internal not-found headers are discarded. Authorization stays independent of renewal.
+
+Row visibility alone allowed direct API reads of a past cancellation reason after reactivation. Clearing it would lose the owner's edit history. The project keeps the value and grants both API roles explicit read access to the other columns only. A stable security-definer function with an empty search path checks each requested project. The administrator can read retained reasons. Other callers can read only published, visible, cancelled projects through this function.
+
+Wildcard project reads are no longer supported for these roles. New readable columns require an explicit grant. The application and migration must be coordinated. Only local application of this migration has been authorized.

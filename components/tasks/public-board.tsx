@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { KanbanColumn } from "../../lib/columns/queries";
 import type { TaskPreview } from "../../lib/tasks/queries";
-import { ProjectDialog } from "../projects/project-dialog";
+import { Dialog } from "../shared/dialog";
 import { BoardColumns } from "./board-columns";
 import { TaskDetail } from "./task-detail";
 
@@ -20,9 +20,9 @@ export function PublicBoard({ columns, tasks }: { columns: KanbanColumn[]; tasks
         setSelectedId(item.id);
       },
     })} />
-    <ProjectDialog id="task-detail" title={task?.title ?? ""} open={Boolean(task)} closeLabel={t("close")}
+    <Dialog id="task-detail" title={task?.title ?? ""} open={Boolean(task)} closeLabel={t("close")}
       onClose={() => setSelectedId(null)} triggerRef={trigger}>
       {task && <TaskDetail key={task.id} task={task} stage={columns.find(({ id }) => id === task.column_id)?.stage} />}
-    </ProjectDialog>
+    </Dialog>
   </>;
 }

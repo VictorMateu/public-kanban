@@ -58,6 +58,13 @@ function taskActivityCounts(result) {
   return buckets.map(([, created, completed]) => [created, completed].map(count => Number(count.replaceAll(",", ""))));
 }
 
+test("Overview ignores the internal not-found header from visitors", async () => {
+  const home = await page("/", { [PROJECT_NOT_FOUND_HEADER]: "1" });
+  assert.equal(home.status, 200);
+  assert.match(home.html, /<title>Project Garden<\/title>/);
+  assert.doesNotMatch(home.html, /<meta name="robots" content="noindex/);
+});
+
 test("public project pages use real local data and preserve existing users", async (context) => {
   const before = population();
   const initialOverview = await page("/");
@@ -114,6 +121,15 @@ test("public project pages use real local data and preserve existing users", asy
       END
       WHERE id IN ('${tasks[1]}', '${tasks[3]}', '${tasks[4]}', '${tasks[7]}', '${tasks[8]}');
       COMMIT;`);
+
+    await context.test("denies anonymous archive reads for published and private projects", async () => {
+      for (const id of [projects[0], projects[1]]) {
+        const response = await fetch(new URL("/task-archive/" + id, origin));
+        assert.equal(response.status, 404);
+        assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+        assert.equal(await response.text(), "");
+      }
+    });
 
     await context.test("counts public board projects and visible tasks without serializing fixture content", async () => {
       const result = await page("/");
