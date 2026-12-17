@@ -1,11 +1,16 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useFormatter, useTranslations } from "next-intl";
 import { mutateTaskComment } from "../../app/projects/comment-actions";
 import { commentPageSchema, type CommentMutation, type CommentPage, type CommentResult, type TaskComment } from "../../lib/tasks/comment-schemas";
-import { RichTextContent } from "../projects/rich-text-content";
-import { TaskCommentForm } from "./task-comment-form";
+import { EditorLoading } from "../editor/editor-loading";
+import { RichTextContent } from "../editor/rich-text-content";
+
+const TaskCommentForm = dynamic(() => import("./task-comment-form").then((module) => module.TaskCommentForm), {
+  loading: EditorLoading,
+});
 
 export type TaskCommentsManagement = { projectId: string; onBusyChange: (busy: boolean) => void };
 type Cursor = NonNullable<CommentPage["next"]>;
@@ -61,6 +66,7 @@ export function TaskComments({ taskId, preview = false, management, onCountChang
 
   async function loadOlder() {
     if (!page?.next || loadingOlder) return;
+    heading.current?.focus();
     setOlderFailed(false);
     setLoadingOlder(true);
     try {
@@ -114,7 +120,7 @@ export function TaskComments({ taskId, preview = false, management, onCountChang
       <h3 ref={heading} id={headingId} tabIndex={-1} className="text-2xl">{t("history")}</h3>
       {loadFailed ? <div>
         <p role="alert">{t("loadFailed")}</p>
-        <button type="button" className="project-secondary-action mt-2" onClick={reload}>{t("retry")}</button>
+        <button type="button" className="project-secondary-action mt-2" onClick={() => { heading.current?.focus(); reload(); }}>{t("retry")}</button>
       </div> : !page ? <p role="status">{t("loading")}</p> : <>
         {page.next && <button type="button" className="project-secondary-action"
           disabled={loadingOlder || pending || uploading || Boolean(editor || confirmDelete)} onClick={() => void loadOlder()}>

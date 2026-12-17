@@ -88,7 +88,6 @@ export const richTextDocumentSchema = z.unknown().refine(withinBudget, { error: 
 export type RichTextDocument = z.infer<typeof documentShape>;
 export type RichTextBlock = RichTextDocument["content"][number];
 export type RichTextInline = z.infer<typeof inlineSchema>;
-export type RichTextMark = z.infer<typeof markSchema>;
 export type RichTextList = List;
 
 export function richTextToPlainText(document: RichTextDocument): string {

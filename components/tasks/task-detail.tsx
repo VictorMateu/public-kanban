@@ -5,7 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { KanbanColumn } from "../../lib/columns/queries";
 import { commentCountSchema } from "../../lib/tasks/comment-schemas";
 import type { TaskPreview } from "../../lib/tasks/queries";
-import { RichTextContent } from "../projects/rich-text-content";
+import { RichTextContent } from "../editor/rich-text-content";
 import { TaskComments, type TaskCommentsManagement } from "./task-comments";
 import { TaskMetadata } from "./task-metadata";
 import { TaskTags } from "./task-tags";

@@ -12,95 +12,35 @@ is a concrete problem, with reasons and alternatives.
 
 ## Required reading
 
-Before proposing changes:
+Before proposing changes, read this file and [README.md](README.md), inspect Git status, the repository, affected code and applicable nested AGENTS.md files. Report conflicts between instructions, documentation and implementation. Do not silently settle open decisions.
 
-- Read this file and [README.md](README.md).
-- Inspect the repository, Git status and affected code.
-- Read applicable instructions in any nested AGENTS.md files.
+Read the relevant documentation:
 
-Read additional documentation according to the task:
+- [Product](docs/product.md): required for functional, UI, navigation or data-model changes.
+- [Development](docs/development.md): setup, environment, commands, database and conventions.
+- [Validation](docs/validation.md): evidence, prerequisites and limitations.
+- [ADRs](docs/adr/): decision context, alternatives and consequences.
+- [Ideas](docs/ideas.md): possibilities, not implementation authorization.
 
-- [docs/product.md](docs/product.md): product requirements, boundaries and
-  open decisions. Required for functional, UI, navigation and data-model changes.
-- [docs/development.md](docs/development.md): setup, commands, environment,
-  database and development conventions.
-- [docs/validation.md](docs/validation.md): recorded checks, prerequisites
-  and limitations.
-- Relevant `docs/adr/` entries: decision context and consequences.
-- [docs/ideas.md](docs/ideas.md): possible future work, never implementation
-  authorization.
+Explain the purpose of new agent tooling, nested instructions or skills and obtain owner confirmation before adding them.
 
-Report conflicts between instructions, documentation and implementation.
-Do not silently resolve an unsettled product or architecture decision.
+## Decisions and scope
 
-Add nested instructions, skills or other agent tooling only after
-explaining their purpose and obtaining the owner's confirmation.
+Implement only the requested scope. Requirements are not authorization. Do not advance to another phase without explicit confirmation. Preserve existing work; consult the owner before overwriting, discarding, restoring or broadly refactoring unrelated changes.
 
-## Decision ownership
+- **Routine corrections:** resolve internal implementation details within confirmed decisions and scope.
+- **New features or significant changes:** propose affected files, risks, validation and meaningful alternatives before implementation. Obtain confirmation for reserved decisions. A plan or silence is not approval.
+- **Reserved decisions:** the owner decides features, scope, navigation, visual design, architecture, security and dependency additions, replacements or upgrades. Explain concrete concerns and alternatives rather than silently substituting a decision.
 
-The owner decides:
+Before proposing or adopting a library, explain its purpose, alternatives, advantages, disadvantages and weight. Distinguish browser download and bundle cost, server installation and deployment size, transitive dependencies and runtime resources. Identify version, measurement context, measured values, estimates and unknowns. A transitive installation is not approval for direct use.
 
-- Features and implementation scope.
-- Navigation and visual design.
-- Architecture and security.
-- Adding, replacing or upgrading dependencies.
+Continue independent work when clarification is needed. Within approved scope, clearly label reversible implementation, UI or navigation choices as provisional, explaining why, affected files or behavior and outstanding review. Architecture, security and dependencies are never provisional. Before UI work, explain the proportional review method: outlines, visual alternatives or a working prototype.
 
-Before proposing or incorporating a library, explain its purpose in this
-project, meaningful alternatives, advantages and disadvantages, and its
-weight. Distinguish browser bundle/download cost from server installation
-and deployment size, transitive dependencies, and runtime resource use.
-Identify measured values, estimates and unknowns; report the relevant
-version and measurement context. Existing transitive installation does
-not replace confirmation for adopting a direct application dependency.
+## Simplicity and maintainability
 
-The agent may resolve internal implementation details within confirmed
-decisions and scope.
-
-For a new feature or a significant change:
-
-1. Present a concrete proposal with affected files, risks and validation.
-2. Present reasonable alternatives when a meaningful choice exists.
-3. Obtain confirmation for decisions reserved to the owner before
-   implementing them.
-
-Presenting a plan does not constitute approval. Silence is not approval.
-Product requirements describe the intended product; they do not authorize
-implementing every requirement in the current task.
-
-Raise concerns about the owner's choices respectfully and explain their
-practical impact. Do not silently substitute a different decision.
-
-## Uncertainty and provisional work
-
-When clarification is needed, continue useful independent work.
-
-Reversible implementation details, navigation and UI may use clearly
-identified provisional solutions within the approved task scope.
-
-For each provisional decision, explain:
-
-- What was chosen and why.
-- What still needs review.
-- Which files or behavior it affects.
-
-Architecture, security and dependency decisions require confirmation;
-they cannot be treated as provisional exceptions.
-
-Choose a UI review method proportional to the change and explain it
-before starting: screen outlines, visual alternatives or a provisional
-working prototype.
-
-## Scope and preservation
-
-Implement only the requested scope.
-
-Preserve existing work. Do not overwrite, discard, restore or broadly
-refactor unrelated changes without consulting the owner.
-
-Keep changes focused. Avoid empty directories, speculative abstractions,
-artificial layers and functionality added for hypothetical future needs.
-
-Do not advance to another phase without explicit confirmation.
+- Prefer the smallest implementation that satisfies the confirmed scope. Reuse existing behavior before creating parallel implementations.
+- Avoid empty directories, speculative abstractions, artificial layers and redundant validation within a trust boundary. Preserve checks across trust boundaries.
+- Avoid broad formatting changes unrelated to the task. Test behavior and meaningful failure cases.
 
 Do not add public registration, multiuser collaboration, payments,
 microservices, a separate backend or an additional ORM.
@@ -233,19 +173,11 @@ Never claim checks that were not performed.
 
 ## Documentation and decisions
 
-Keep README.md concise: project overview, current status, essential
-setup and commands, documentation links and license.
+Update affected documents in place. Propose additional Markdown files before creating them. Document the current system and durable decisions, not routine implementation diaries.
 
-Keep operational detail in docs/development.md and verification evidence
-in docs/validation.md.
-
-Maintain:
-
-- docs/product.md for requirements and open product decisions.
-- docs/ideas.md for possibilities outside the current implementation scope.
-
-Ideas do not become requirements without the owner's decision.
-Requirements do not become current task scope without confirmation.
+- README: concise overview, status, essential setup, commands, documentation links and license.
+- Development: operational detail. Validation: relevant evidence and limitations.
+- Product: requirements and open decisions. Ideas: possibilities outside current scope until the owner decides otherwise.
 
 Propose an ADR for important architecture, security, dependency,
 functional or UX decisions with lasting consequences.
@@ -261,9 +193,6 @@ or consensus between parties.
 Preserve the historical meaning of existing ADRs. Explain later changes
 through explicit updates or superseding decisions.
 
-Update affected documentation as part of the task. Propose additional
-Markdown files before creating them.
-
 ## Git workflow
 
 The agent may create a branch for a task while preserving existing work.
@@ -278,21 +207,7 @@ environment files, generated artifacts and unrelated changes.
 
 ## Completion and acceptance
 
-At handoff, report:
-
-- What changed.
-- What was verified and with what results.
-- Limitations, provisional choices and pending decisions.
-- The recommended next step within the confirmed scope.
-
-Successful validation does not constitute product or design acceptance.
-
-If navigation or UI decisions remain provisional, report the implementation
-and validation status while keeping acceptance pending until the owner
-reviews those decisions.
-
-Do not describe a phase as accepted or complete while that review remains
-outstanding.
+Report changes, actual checks and results, limitations, provisional choices, pending decisions and the next step within scope. Passing validation is not product or design acceptance. Do not call a phase accepted or complete while owner review of provisional UI or navigation is pending.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
